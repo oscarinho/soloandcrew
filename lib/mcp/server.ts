@@ -98,7 +98,8 @@ function buildServer(token: string, rpc: McpRpc): McpServer {
       title: "Contexto del espacio",
       description:
         "Devuelve el nombre del espacio, tu nombre, tu rol, tu zona horaria y cuántas oportunidades abiertas " +
-        "hay por etapa. Úsalo para orientarte antes de otras consultas. Solo lectura.",
+        "hay por etapa, más la voz de marca aprobada (brand_voice, null si no hay). Úsalo para orientarte " +
+        "antes de otras consultas. Solo lectura.",
       inputSchema: {},
     },
     async () => call("mcp_get_context", {}),
