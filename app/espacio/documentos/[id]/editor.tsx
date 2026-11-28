@@ -5,7 +5,7 @@ import "@blocknote/mantine/style.css";
 import { es } from "@blocknote/core/locales";
 import { BlockNoteView } from "@blocknote/mantine";
 import { useCreateBlockNote } from "@blocknote/react";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { documentSchema, type DocumentBlock } from "@/lib/documentos/schema";
 import { documentIcons, documentTitle } from "@/lib/documentos/validation";
 import { moduleLink } from "@/lib/modules/documentos";
@@ -27,7 +27,7 @@ function supportedBlocks(value: Json | undefined): DocumentBlock[] {
 }
 
 export function DocumentEditor({ document, editable, canDelete }: { document: Doc; editable: boolean; canDelete: boolean }) {
-  const initialBlocks = supportedBlocks(document.content);
+  const initialBlocks = useMemo(() => supportedBlocks(document.content), [document.content]);
   const editor = useCreateBlockNote({
     schema: documentSchema,
     dictionary: es,
@@ -174,7 +174,7 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
             }}>Borrar</button>
           )}
         </div>
-        {editable && <NewDocument parentId={id} />}
+        {editable && <NewDocument parentId={id} disabled={hasDraft} />}
       </details>
       {message && <p role="status">{message}</p>}
       <div style={{ border: "1px solid #ddd", padding: "0.5rem 0", minHeight: "12rem" }}>

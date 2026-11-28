@@ -96,12 +96,12 @@ describe.skipIf(!hasDb)("D1 · documentos y árbol compartido", () => {
     return row;
   }
 
-  async function newUser(role: "owner" | "contractor" | "viewer", target?: string) {
+  async function newUser(role: "owner" | "contractor" | "viewer", target?: string, workspaceId = WS) {
     const user = await admin.auth.admin.createUser({ email: `d1-${randomUUID()}@example.test`, email_confirm: true });
     expect(user.error).toBeNull();
     const id = user.data.user!.id;
     users.add(id);
-    const ws = role === "owner" ? randomUUID() : WS;
+    const ws = role === "owner" ? randomUUID() : workspaceId;
     if (role === "owner") {
       expect((await admin.from("workspace").insert({ id: ws, name: "Otro espacio D1", created_by: id })).error).toBeNull();
       workspaces.add(ws);
@@ -179,19 +179,21 @@ describe.skipIf(!hasDb)("D1 · documentos y árbol compartido", () => {
   });
 
   it("contractor ve una rama asignada, edita y crea subdocumentos en ella", async () => {
-    const root = await insert();
-    const shared = await insert(admin, { parent_id: root.id, title: "Compartido" });
-    const child = await insert(admin, { parent_id: shared.id });
-    const sibling = await insert(admin, { parent_id: root.id });
-    const { db } = await newUser("contractor", shared.id);
+    // El espacio temporal permite limpiar también las auditorías del contractor.
+    const { ws } = await newUser("owner");
+    const root = await insert(admin, { workspace_id: ws });
+    const shared = await insert(admin, { workspace_id: ws, parent_id: root.id, title: "Compartido" });
+    const child = await insert(admin, { workspace_id: ws, parent_id: shared.id });
+    const sibling = await insert(admin, { workspace_id: ws, parent_id: root.id });
+    const { db } = await newUser("contractor", shared.id, ws);
     const seen = await db.from("doc").select("id").in("id", [root.id, shared.id, child.id, sibling.id]);
     expect(seen.error).toBeNull();
     expect(seen.data?.map(({ id }) => id).sort()).toEqual([shared.id, child.id].sort());
     expect((await save(db, child.id, 1)).data).toBe(2);
-    expect((await db.from("doc").insert(fixture())).error?.code).toBe("42501");
-    expect((await db.from("doc").insert(fixture({ parent_id: sibling.id }))).error?.code).toBe("42501");
+    expect((await db.from("doc").insert(fixture({ workspace_id: ws }))).error?.code).toBe("42501");
+    expect((await db.from("doc").insert(fixture({ workspace_id: ws, parent_id: sibling.id }))).error?.code).toBe("42501");
     expect((await db.from("doc").update({ parent_id: null }).eq("id", child.id)).error?.code).toBe("42501");
-    const created = await insert(db, { parent_id: child.id });
+    const created = await insert(db, { workspace_id: ws, parent_id: child.id });
     expect((await db.from("doc").select("id").eq("id", created.id)).data).toEqual([{ id: created.id }]);
     expect((await db.from("doc").delete().eq("id", child.id).select("id")).data).toEqual([]);
   });
