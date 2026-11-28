@@ -384,6 +384,9 @@ isOneToOne: false
             "can_access":
 { Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
                            },
+"create_personal_token":
+{ Args: { "p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
+                           },
 "create_workspace":
 { Args: { "p_name": string }; Returns: string
                            },
@@ -398,6 +401,15 @@ isOneToOne: false
                            },
 "log_interaction":
 { Args: { "p_complete_task"?: string,"p_contact": string,"p_evidence": string,"p_next_due"?: string,"p_next_title"?: string,"p_opportunity"?: string,"p_outcome": string,"p_stage"?: Database["public"]['Enums']["opportunity_stage"],"p_summary": string }; Returns: Json
+                           },
+"mcp_get_context":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"mcp_get_today":
+{ Args: { "p_date"?: string,"p_token": string }; Returns: Json
+                           },
+"mcp_list_follow_ups":
+{ Args: { "p_due_before"?: string,"p_token": string }; Returns: Json
                            }
           }
           Enums: {
