@@ -9,6 +9,7 @@ export const OK_MESSAGES: Record<string, string> = {
   contacto: "Contacto guardado.",
   oportunidad: "Oportunidad guardada.",
   etapa: "Etapa actualizada.",
+  conversacion: "Conversación registrada.",
 };
 
 export function Flash({ ok, error }: { ok?: string; error?: string }) {

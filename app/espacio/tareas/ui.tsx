@@ -11,6 +11,7 @@ export const TASK_OK: Record<string, string> = {
   tarea: "Tarea guardada.",
   hecha: "Tarea marcada como hecha.",
   estado: "Estado actualizado.",
+  conversacion: "Conversación registrada.",
 };
 
 export function TaskFlash({ ok, error }: { ok?: string; error?: string }) {

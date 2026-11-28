@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { validateLogInteraction } from "@/lib/crm/interaction";
 import { validateCompany, validateContact, validateOpportunity, validateStageChange } from "@/lib/crm/validation";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -113,6 +114,30 @@ export async function updateOpportunity(formData: FormData) {
   if (error || !data?.length) back("oportunidades", { editar: id, error: NO_PERMISSION });
   done();
   back("oportunidades", { ok: "oportunidad" });
+}
+
+// Conversaciones (C4) --------------------------------------------------------
+
+// Una sola RPC (public.log_interaction, security invoker): conversación, etapa,
+// cierre del seguimiento y siguiente paso, todo o nada.
+export async function logInteraction(formData: FormData) {
+  const contactId = parseUuid(formData.get("contact_id"));
+  if (!contactId) back("contactos", { error: "Solicitud inválida." });
+  const origin: Record<string, string> = formData.get("from") === "hoy" ? { from: "hoy" } : {};
+  const v = validateLogInteraction(fields(formData));
+  if (!v.ok) backToContact(contactId, { registrar: "1", ...origin, error: v.error });
+  const { supabase } = await session(`/espacio/personas/${contactId}`);
+  const { error } = await supabase.rpc("log_interaction", v.value);
+  if (error) {
+    backToContact(contactId, {
+      registrar: "1",
+      ...origin,
+      error: "No se pudo registrar. Revisa la oportunidad y el seguimiento elegidos, o puede que no tengas permiso.",
+    });
+  }
+  revalidatePath("/espacio", "layout");
+  if (origin.from) redirect("/espacio?ok=conversacion");
+  backToContact(contactId, { ok: "conversacion" });
 }
 
 // Cambio de etapa desde las columnas. Pasar a Perdida exige motivo.

@@ -395,6 +395,9 @@ isOneToOne: false
                            },
 "is_member":
 { Args: { "ws": string }; Returns: boolean
+                           },
+"log_interaction":
+{ Args: { "p_complete_task"?: string,"p_contact": string,"p_evidence": string,"p_next_due"?: string,"p_next_title"?: string,"p_opportunity"?: string,"p_outcome": string,"p_stage"?: Database["public"]['Enums']["opportunity_stage"],"p_summary": string }; Returns: Json
                            }
           }
           Enums: {

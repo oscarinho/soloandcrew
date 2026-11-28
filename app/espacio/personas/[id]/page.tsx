@@ -2,18 +2,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { companyOptions, crmPermissions, currentRole, type OpportunityRow } from "@/lib/crm/queries";
-import { formatAmount, STAGE_LABEL } from "@/lib/crm/validation";
+import { EVIDENCE_LABEL, EVIDENCE_TYPES } from "@/lib/crm/interaction";
+import { formatAmount, NAME_MAX, STAGE_LABEL, STAGES, TEXT_MAX } from "@/lib/crm/validation";
 import { DEFAULT_TIMEZONE, parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { TASK_COLUMNS, type TaskRow } from "@/lib/tasks/queries";
 import { TASK_STATUS_LABEL } from "@/lib/tasks/validation";
 import { DoneButton, TaskMeta } from "../../tareas/ui";
-import { updateContact } from "../actions";
-import { box, ContactFields, Flash } from "../ui";
+import { logInteraction, updateContact } from "../actions";
+import { box, ContactFields, field, Flash } from "../ui";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; editar?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; editar?: string; registrar?: string; from?: string }>;
 };
 
 export default function ContactoPage(props: Props) {
@@ -105,6 +106,9 @@ async function Contacto({ params, searchParams }: Props) {
   const opportunities = oppsRes.data;
   const interactions = interactionsRes.data ?? [];
   const tz = profile?.timezone ?? DEFAULT_TIMEZONE;
+  const registering = perms.canWrite && sp.registrar === "1";
+  // Seguimientos abiertos, el más próximo primero (ya vienen por fecha).
+  const openTasks = tasks.filter((t) => t.status !== "hecho");
 
   return (
     <>
@@ -174,7 +178,87 @@ async function Contacto({ params, searchParams }: Props) {
         </ul>
       )}
 
-      <h2>Conversaciones</h2>
+      <h2 id="conversaciones">Conversaciones</h2>
+      {perms.canWrite &&
+        (registering ? (
+          <form action={logInteraction} style={box}>
+            <h3>Registrar conversación</h3>
+            <input type="hidden" name="contact_id" value={contact.id} />
+            {sp.from === "hoy" && <input type="hidden" name="from" value="hoy" />}
+            <label style={field}>
+              De qué hablaron
+              <textarea name="summary" required maxLength={TEXT_MAX} rows={3} />
+            </label>
+            <label style={field}>
+              Resultado
+              <input name="outcome" maxLength={TEXT_MAX} placeholder="Si marcas Perdida, es el motivo" />
+            </label>
+            <label style={field}>
+              Tipo de evidencia
+              <select name="evidence_type" defaultValue="observed">
+                {EVIDENCE_TYPES.map((e) => (
+                  <option key={e} value={e}>
+                    {EVIDENCE_LABEL[e]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {opportunities.length > 0 && (
+              <>
+                <label style={field}>
+                  Oportunidad
+                  <select name="opportunity_id" defaultValue="">
+                    <option value="">Ninguna</option>
+                    {opportunities.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.title} ({STAGE_LABEL[o.stage]})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label style={field}>
+                  Nueva etapa
+                  <select name="stage" defaultValue="">
+                    <option value="">Sin cambio</option>
+                    {STAGES.map((s) => (
+                      <option key={s} value={s}>
+                        {STAGE_LABEL[s]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            {openTasks.length > 0 && (
+              <label style={field}>
+                Cerrar seguimiento
+                <select name="complete_task_id" defaultValue={openTasks[0].id}>
+                  <option value="">No cerrar ninguno</option>
+                  {openTasks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                      {t.due_on ? ` (${t.due_on})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label style={field}>
+              Siguiente paso
+              <input name="next_title" maxLength={NAME_MAX} placeholder="Ej.: Enviar la propuesta" />
+            </label>
+            <label style={field}>
+              Fecha del siguiente paso
+              <input name="next_due" type="date" />
+            </label>
+            <button type="submit">Registrar</button>{" "}
+            <Link href={sp.from === "hoy" ? "/espacio" : `/espacio/personas/${contact.id}`}>Cancelar</Link>
+          </form>
+        ) : (
+          <p>
+            <Link href={`/espacio/personas/${contact.id}?registrar=1#conversaciones`}>+ Registrar conversación</Link>
+          </p>
+        ))}
       {interactionsRes.error && <p role="alert">No se pudieron cargar las conversaciones.</p>}
       {interactions.length === 0 ? (
         <p>Sin conversaciones registradas.</p>

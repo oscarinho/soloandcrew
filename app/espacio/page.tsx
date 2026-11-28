@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { contactNames, crmPermissions, currentRole } from "@/lib/crm/queries";
+import { contactNames, crmPermissions, currentRole, searchContacts } from "@/lib/crm/queries";
+import { normalizeSearchTerm, SEARCH_MAX } from "@/lib/crm/search";
 import { addDays, dueBucket, todayIn, formatDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRow } from "@/lib/tasks/queries";
+import { box } from "./personas/ui";
 import { DoneButton, TaskFlash, TaskMeta } from "./tareas/ui";
 
-type Props = { searchParams: Promise<{ ok?: string; error?: string }> };
+type Props = { searchParams: Promise<{ ok?: string; error?: string; contacto?: string }> };
 
 const SECTIONS = [
   { key: "vencida", title: "Vencidas", empty: "Nada vencido." },
@@ -62,6 +64,9 @@ async function Hoy({ searchParams }: Props) {
   ]);
   const tasks: TaskRow[] = dated.data ?? [];
   const canWrite = crmPermissions(role).canWrite;
+  // Buscador de contacto para registrar una conversación (C4).
+  const term = normalizeSearchTerm(sp.contacto);
+  const found = canWrite && term ? await searchContacts(supabase, workspaceId, term, 1) : null;
   const [cNames, oTitles] = await Promise.all([
     contactNames(
       supabase,
@@ -108,6 +113,34 @@ async function Hoy({ searchParams }: Props) {
       <p>
         Sin fecha: {undated.count ?? 0} · <Link href="/espacio/tareas">Ver todas las tareas</Link>
       </p>
+
+      {canWrite && (
+        <div style={box}>
+          <h2>Registrar conversación</h2>
+          <form action="/espacio" method="get" style={{ display: "flex", gap: "0.5rem" }}>
+            <input
+              name="contacto"
+              aria-label="Buscar contacto"
+              placeholder="Nombre, correo o empresa"
+              maxLength={SEARCH_MAX}
+              defaultValue={term}
+            />
+            <button type="submit">Buscar</button>
+          </form>
+          {found && found.error && <p role="alert">No se pudo buscar.</p>}
+          {found && !found.error && found.rows.length === 0 && <p>Sin resultados.</p>}
+          {found && found.rows.length > 0 && (
+            <ul>
+              {found.rows.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/espacio/personas/${c.id}?registrar=1&from=hoy#conversaciones`}>{c.full_name}</Link>
+                  {c.email && <> · {c.email}</>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </>
   );
 }
