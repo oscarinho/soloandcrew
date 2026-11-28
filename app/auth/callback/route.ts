@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { ensureWorkspace } from "@/lib/auth/workspace";
+import { defaultDisplayName } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 function toLogin(request: NextRequest, message: string) {
@@ -22,6 +23,15 @@ export async function GET(request: NextRequest) {
 
   const ws = await ensureWorkspace(supabase, data.user);
   if (!ws.ok) return toLogin(request, ws.error);
+
+  // Perfil inicial (U1) si aún no existe. Sin sobrescribir uno ya editado.
+  // Un fallo aquí no bloquea el login: Ajustes lo crea al guardar.
+  await supabase
+    .from("profile")
+    .upsert(
+      { user_id: data.user.id, display_name: defaultDisplayName(data.user) },
+      { onConflict: "user_id", ignoreDuplicates: true },
+    );
 
   return NextResponse.redirect(new URL(next, request.url));
 }
