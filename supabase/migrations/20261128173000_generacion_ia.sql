@@ -1,9 +1,10 @@
 create extension if not exists supabase_vault;
 create extension if not exists http with schema extensions;
 
+-- Las funciones internas pertenecen al rol de la extensión. Cerrar el
+-- esquema impide a los clientes invocarlas o resolver sus relaciones.
 revoke all on schema vault from public, anon, authenticated;
 revoke all on table vault.secrets, vault.decrypted_secrets from public, anon, authenticated;
-revoke execute on all functions in schema vault from public, anon, authenticated;
 grant usage on schema vault to service_role;
 grant select (id) on table vault.secrets to service_role;
 
