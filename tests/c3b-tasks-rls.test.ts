@@ -1,6 +1,6 @@
 // C3b — RLS y triggers de task. Estilo N4: corre contra el Supabase local del job
 // `db` de CI; sin SUPABASE_TEST_* se salta.
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -75,6 +75,10 @@ function ids(rows: { id: string }[] | null): string[] {
 describe.skipIf(!hasDb)("C3b tareas: RLS, alcance y triggers", () => {
   let admin: Db;
   const created: string[] = [];
+  const createdUsers: string[] = [];
+  const createdWorkspaces: string[] = [];
+  const createdMemberships: string[] = [];
+  let contractorRevoked = false;
 
   async function adminTask(fields: Record<string, unknown>): Promise<string> {
     const { data, error } = await admin
@@ -92,7 +96,13 @@ describe.skipIf(!hasDb)("C3b tareas: RLS, alcance y triggers", () => {
   });
 
   afterAll(async () => {
+    if (contractorRevoked) {
+      await admin.from("membership").update({ status: "active" }).eq("id", MEMBER.crmContractor);
+    }
     if (created.length) await admin.from("task").delete().in("id", created);
+    if (createdWorkspaces.length) await admin.from("workspace").delete().in("id", createdWorkspaces);
+    if (createdMemberships.length) await admin.from("membership").delete().in("id", createdMemberships);
+    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
   });
 
   it("1. company_id se hereda del contacto y de la oportunidad", async () => {
@@ -223,5 +233,54 @@ describe.skipIf(!hasDb)("C3b tareas: RLS, alcance y triggers", () => {
     expect(del.data).toHaveLength(1);
     const audit = await admin.from("audit_event").select("action").eq("target_id", id).eq("action", "crm.task.delete");
     expect(audit.data).toHaveLength(1);
+  });
+
+  it("8. el owner de otro workspace no ve ni escribe tareas de WS", async () => {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: `c3b-otro-${randomUUID()}@example.test`,
+      email_confirm: true,
+    });
+    if (error || !data.user) throw new Error(`createUser: ${error?.message}`);
+    const owner = data.user.id;
+    createdUsers.push(owner);
+    const ws = randomUUID();
+    expect((await admin.from("workspace").insert({ id: ws, name: "C3b otro", created_by: owner })).error).toBeNull();
+    createdWorkspaces.push(ws);
+    const mid = randomUUID();
+    expect(
+      (await admin.from("membership").insert({ id: mid, workspace_id: ws, user_id: owner, role: "owner", status: "active" }))
+        .error,
+    ).toBeNull();
+    createdMemberships.push(mid);
+
+    const outsider = asUser(owner);
+    const seen = await outsider.from("task").select("id").eq("workspace_id", WS);
+    expect(seen.error).toBeNull();
+    expect(seen.data).toEqual([]);
+
+    const ins = await outsider.from("task").insert({ workspace_id: WS, title: "C3b intrusa" });
+    expect(ins.error?.code).toBe("42501");
+    const upd = await outsider.from("task").update({ title: "x" }).eq("id", TASK.today).select("id");
+    expect(upd.data ?? []).toHaveLength(0);
+  });
+
+  it("9. un asignado revocado deja de ver y de actualizar su tarea", async () => {
+    const outside = await adminTask({ contact_id: CONTACT.other, assignee_membership_id: MEMBER.crmContractor });
+    const db = asUser(USER.crmContractor);
+    expect((await db.from("task").select("id").eq("id", outside)).data).toHaveLength(1);
+
+    contractorRevoked = true;
+    expect((await admin.from("membership").update({ status: "revoked" }).eq("id", MEMBER.crmContractor)).error).toBeNull();
+    try {
+      const seen = await db.from("task").select("id").in("id", [outside, TASK.contractorNoCompany]);
+      expect(seen.data ?? []).toEqual([]);
+      const upd = await db.from("task").update({ status: "hecho" }).eq("id", outside).select("id");
+      expect(upd.data ?? []).toHaveLength(0);
+      const after = await admin.from("task").select("status").eq("id", outside).single();
+      expect(after.data!.status).not.toBe("hecho");
+    } finally {
+      expect((await admin.from("membership").update({ status: "active" }).eq("id", MEMBER.crmContractor)).error).toBeNull();
+      contractorRevoked = false;
+    }
   });
 });
