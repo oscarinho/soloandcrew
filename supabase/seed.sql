@@ -69,3 +69,10 @@ insert into public.change_proposal (id, workspace_id, proposal_type, resource_ty
 
 insert into public.audit_event (workspace_id, actor_type, actor_user_id, membership_id, agent_grant_id, action, target_table, target_id) values
   ('00000000-0000-0000-0000-0000000000b1', 'person', '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c3', null, 'change_proposal.create', 'change_proposal', '00000000-0000-0000-0000-000000000103');
+
+-- U1: un perfil por usuario del seed (mismos UUIDs a1..a4 de arriba).
+insert into public.profile (user_id, display_name, timezone) values
+  ('00000000-0000-0000-0000-0000000000a1', 'Dueño de prueba', 'America/Guayaquil'),
+  ('00000000-0000-0000-0000-0000000000a2', 'Empleado de prueba', 'America/Guayaquil'),
+  ('00000000-0000-0000-0000-0000000000a3', 'Freelancer de prueba', 'America/Guayaquil'),
+  ('00000000-0000-0000-0000-0000000000a4', 'Lector de prueba', 'America/Guayaquil');
