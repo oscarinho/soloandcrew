@@ -132,3 +132,19 @@ insert into public.task (id, workspace_id, title, status, due_on, contact_id, op
   ('00000000-0000-0000-0000-000000000242', '00000000-0000-0000-0000-0000000000b1', 'Enviar presupuesto a Bruno', 'en_curso', current_date, '00000000-0000-0000-0000-000000000212', null, '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-000000000243', '00000000-0000-0000-0000-0000000000b1', 'Revisar avance del rediseño', 'pendiente', current_date + 3, '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000221', null, '00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-000000000244', '00000000-0000-0000-0000-0000000000b1', 'Preparar bocetos internos', 'pendiente', current_date + 1, null, null, '00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000a1');
+
+-- B1a: brand kit. UUID fijo (forma 00000000-0000-0000-0000-000000000NNN):
+--   0301  versión 1 aprobada del workspace …00b1 (aprobada por el owner …00a1).
+--         Sin borrador: las pruebas de B1a crean el suyo en un workspace aparte.
+insert into public.brand_kit_version (
+  id, workspace_id, version, status, colors, fonts, voice, voice_examples, avoid,
+  created_by, approved_by, approved_at
+) values (
+  '00000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-0000000000b1', 1, 'aprobada',
+  '[{"name":"Primario","hex":"#1F4E79"},{"name":"Acento","hex":"#F2A541"}]',
+  '{"heading":"Georgia","body":"Inter"}',
+  'Cercana y directa. Tuteamos y vamos al grano.',
+  '{"Te cuento en dos líneas qué cambia.","Listo, ya está en tu bandeja."}',
+  '{"jerga técnica","promesas que no podemos cumplir"}',
+  '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', now()
+);
