@@ -58,3 +58,8 @@ Bloqueante: RLS ausente, secreto expuesto, migración destructiva, falta de prue
 - No reescribas lo que ya funciona. No reformatees archivos ajenos a la tarjeta.
 - Planifica en pocas líneas y luego edita. Respuestas cortas: qué cambió, cómo probarlo, enlace del PR.
 - Una tarjeta por sesión. Al terminar, el operador limpia el contexto (`/clear` en Claude Code o Codex CLI).
+
+## Corrida automática
+
+- Una corrida larga (scripts/run-cards.sh, ver docs/agent/README.md) implementa, revisa con docs/agent/CHECKLIST-REVISION.md, corrige, abre el PR y espera CI. El push y la apertura del PR los hace el script, no la sesión del agente.
+- Lo que solo Óscar puede hacer va como línea en .agent-logs/TAREAS-OSCAR.md (ignorado por git). Nunca escribas secretos.
