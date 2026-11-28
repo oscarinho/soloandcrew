@@ -199,38 +199,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"interaction": {
-                  Row: {
-                    "channel": string | null,"contact_id": string,"created_at": string,"created_by": string | null,"evidence_type": Database["public"]['Enums']["evidence_type"],"id": string,"occurred_at": string,"opportunity_id": string | null,"outcome": string | null,"summary": string,"updated_at": string,"workspace_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "channel"?: string | null,"contact_id": string,"created_at"?: string,"created_by"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"],"id"?: string,"occurred_at"?: string,"opportunity_id"?: string | null,"outcome"?: string | null,"summary": string,"updated_at"?: string,"workspace_id": string
-                  }
-                  Update: {
-                    "channel"?: string | null,"contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"],"id"?: string,"occurred_at"?: string,"opportunity_id"?: string | null,"outcome"?: string | null,"summary"?: string,"updated_at"?: string,"workspace_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "interaction_workspace_id_contact_id_fkey"
-      columns: ["workspace_id","contact_id"]
-isOneToOne: false
-      referencedRelation: "contact"
-      referencedColumns: ["workspace_id","id"]
-    },{
-      foreignKeyName: "interaction_workspace_id_fkey"
-      columns: ["workspace_id"]
-isOneToOne: false
-      referencedRelation: "workspace"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "interaction_workspace_id_opportunity_id_fkey"
-      columns: ["workspace_id","opportunity_id"]
-isOneToOne: false
-      referencedRelation: "opportunity"
-      referencedColumns: ["workspace_id","id"]
-    }
-                  ]
                 },"identity_consent": {
                   Row: {
                     "decided_at": string,"granted": boolean,"id": string,"owner_membership_id": string,"purpose": Database["public"]['Enums']["identity_purpose"],"workspace_id": string
@@ -281,6 +249,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "workspace"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"interaction": {
+                  Row: {
+                    "channel": string | null,"contact_id": string,"created_at": string,"created_by": string | null,"evidence_type": Database["public"]['Enums']["evidence_type"],"id": string,"occurred_at": string,"opportunity_id": string | null,"outcome": string | null,"summary": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel"?: string | null,"contact_id": string,"created_at"?: string,"created_by"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"],"id"?: string,"occurred_at"?: string,"opportunity_id"?: string | null,"outcome"?: string | null,"summary": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "channel"?: string | null,"contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"],"id"?: string,"occurred_at"?: string,"opportunity_id"?: string | null,"outcome"?: string | null,"summary"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "interaction_workspace_id_contact_id_fkey"
+      columns: ["workspace_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contact"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "interaction_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interaction_workspace_id_opportunity_id_fkey"
+      columns: ["workspace_id","opportunity_id"]
+isOneToOne: false
+      referencedRelation: "opportunity"
+      referencedColumns: ["workspace_id","id"]
     }
                   ]
                 },"invitation": {
