@@ -1,442 +1,238 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  public: {
-    Tables: {
-      access_grant: {
-        Row: {
-          created_at: string
-          granted_by: string
-          id: string
-          membership_id: string
-          resource_id: string
-          resource_type: Database["public"]["Enums"]["resource_type"]
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          granted_by: string
-          id?: string
-          membership_id: string
-          resource_id: string
-          resource_type: Database["public"]["Enums"]["resource_type"]
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          granted_by?: string
-          id?: string
-          membership_id?: string
-          resource_id?: string
-          resource_type?: Database["public"]["Enums"]["resource_type"]
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "access_grant_workspace_id_membership_id_fkey"
-            columns: ["workspace_id", "membership_id"]
-            isOneToOne: false
-            referencedRelation: "membership"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "access_grant_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      agent_grant: {
-        Row: {
-          created_at: string
-          created_by: string
-          expires_at: string | null
-          id: string
-          name: string
-          on_behalf_of: string
-          revoked_at: string | null
-          scopes: string[]
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          created_by: string
-          expires_at?: string | null
-          id?: string
-          name: string
-          on_behalf_of: string
-          revoked_at?: string | null
-          scopes?: string[]
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string
-          expires_at?: string | null
-          id?: string
-          name?: string
-          on_behalf_of?: string
-          revoked_at?: string | null
-          scopes?: string[]
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "agent_grant_workspace_id_on_behalf_of_fkey"
-            columns: ["workspace_id", "on_behalf_of"]
-            isOneToOne: false
-            referencedRelation: "membership"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "agent_grant_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      approval_delegation: {
-        Row: {
-          created_at: string
-          delegate_membership_id: string
-          granted_by: string
-          id: string
-          proposal_type: string
-          revoked_at: string | null
-          valid_from: string
-          valid_until: string | null
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          delegate_membership_id: string
-          granted_by: string
-          id?: string
-          proposal_type: string
-          revoked_at?: string | null
-          valid_from?: string
-          valid_until?: string | null
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          delegate_membership_id?: string
-          granted_by?: string
-          id?: string
-          proposal_type?: string
-          revoked_at?: string | null
-          valid_from?: string
-          valid_until?: string | null
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "approval_delegation_workspace_id_delegate_membership_id_fkey"
-            columns: ["workspace_id", "delegate_membership_id"]
-            isOneToOne: false
-            referencedRelation: "membership"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "approval_delegation_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      audit_event: {
-        Row: {
-          action: string
-          actor_type: Database["public"]["Enums"]["actor_type"]
-          actor_user_id: string | null
-          agent_grant_id: string | null
-          created_at: string
-          id: number
-          membership_id: string | null
-          metadata: Json
-          target_id: string | null
-          target_table: string | null
-          workspace_id: string
-        }
-        Insert: {
-          action: string
-          actor_type: Database["public"]["Enums"]["actor_type"]
-          actor_user_id?: string | null
-          agent_grant_id?: string | null
-          created_at?: string
-          id?: never
-          membership_id?: string | null
-          metadata?: Json
-          target_id?: string | null
-          target_table?: string | null
-          workspace_id: string
-        }
-        Update: {
-          action?: string
-          actor_type?: Database["public"]["Enums"]["actor_type"]
-          actor_user_id?: string | null
-          agent_grant_id?: string | null
-          created_at?: string
-          id?: never
-          membership_id?: string | null
-          metadata?: Json
-          target_id?: string | null
-          target_table?: string | null
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "audit_event_workspace_id_agent_grant_id_fkey"
-            columns: ["workspace_id", "agent_grant_id"]
-            isOneToOne: false
-            referencedRelation: "agent_grant"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "audit_event_workspace_id_membership_id_fkey"
-            columns: ["workspace_id", "membership_id"]
-            isOneToOne: false
-            referencedRelation: "membership"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "audit_event_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      change_proposal: {
-        Row: {
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          id: string
-          payload: Json
-          proposal_type: string
-          proposed_by: string
-          proposed_via_agent_grant: string | null
-          resource_id: string
-          resource_type: Database["public"]["Enums"]["resource_type"]
-          status: Database["public"]["Enums"]["proposal_status"]
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          id?: string
-          payload?: Json
-          proposal_type: string
-          proposed_by: string
-          proposed_via_agent_grant?: string | null
-          resource_id: string
-          resource_type: Database["public"]["Enums"]["resource_type"]
-          status?: Database["public"]["Enums"]["proposal_status"]
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          id?: string
-          payload?: Json
-          proposal_type?: string
-          proposed_by?: string
-          proposed_via_agent_grant?: string | null
-          resource_id?: string
-          resource_type?: Database["public"]["Enums"]["resource_type"]
-          status?: Database["public"]["Enums"]["proposal_status"]
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "change_proposal_workspace_id_decided_by_fkey"
-            columns: ["workspace_id", "decided_by"]
-            isOneToOne: false
-            referencedRelation: "membership"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "change_proposal_workspace_id_proposed_by_fkey"
-            columns: ["workspace_id", "proposed_by"]
-            isOneToOne: false
-            referencedRelation: "membership"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "change_proposal_workspace_id_proposed_via_agent_grant_fkey"
-            columns: ["workspace_id", "proposed_via_agent_grant"]
-            isOneToOne: false
-            referencedRelation: "agent_grant"
-            referencedColumns: ["workspace_id", "id"]
-          },
-          {
-            foreignKeyName: "change_proposal_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invitation: {
-        Row: {
-          accepted_at: string | null
-          created_at: string
-          email: string
-          expires_at: string
-          id: string
-          invited_by: string
-          role: Database["public"]["Enums"]["member_role"]
-          status: Database["public"]["Enums"]["invitation_status"]
-          token_hash: string
-          workspace_id: string
-        }
-        Insert: {
-          accepted_at?: string | null
-          created_at?: string
-          email: string
-          expires_at?: string
-          id?: string
-          invited_by: string
-          role: Database["public"]["Enums"]["member_role"]
-          status?: Database["public"]["Enums"]["invitation_status"]
-          token_hash: string
-          workspace_id: string
-        }
-        Update: {
-          accepted_at?: string | null
-          created_at?: string
-          email?: string
-          expires_at?: string
-          id?: string
-          invited_by?: string
-          role?: Database["public"]["Enums"]["member_role"]
-          status?: Database["public"]["Enums"]["invitation_status"]
-          token_hash?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invitation_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      membership: {
-        Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["member_role"]
-          status: Database["public"]["Enums"]["membership_status"]
-          updated_at: string
-          user_id: string
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          role: Database["public"]["Enums"]["member_role"]
-          status?: Database["public"]["Enums"]["membership_status"]
-          updated_at?: string
-          user_id: string
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["member_role"]
-          status?: Database["public"]["Enums"]["membership_status"]
-          updated_at?: string
-          user_id?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "membership_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspace"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workspace: {
-        Row: {
-          created_at: string
-          created_by: string
-          id: string
-          name: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          created_by: string
-          id?: string
-          name: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string
-          id?: string
-          name?: string
-          updated_at?: string
-        }
-        Relationships: [
-        ]
-      }
+  
+  "public": {
+          Tables: {
+            "access_grant": {
+                  Row: {
+                    "created_at": string,"granted_by": string,"id": string,"membership_id": string,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"granted_by": string,"id"?: string,"membership_id": string,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"granted_by"?: string,"id"?: string,"membership_id"?: string,"resource_id"?: string,"resource_type"?: Database["public"]['Enums']["resource_type"],"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "access_grant_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "access_grant_workspace_id_membership_id_fkey"
+      columns: ["workspace_id","membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
     }
-    Views: {
-      [_ in never]: never
+                  ]
+                },"agent_grant": {
+                  Row: {
+                    "created_at": string,"created_by": string,"expires_at": string | null,"id": string,"name": string,"on_behalf_of": string,"revoked_at": string | null,"scopes": (string)[],"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"name": string,"on_behalf_of": string,"revoked_at"?: string | null,"scopes"?: (string)[],"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"name"?: string,"on_behalf_of"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_grant_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_grant_workspace_id_on_behalf_of_fkey"
+      columns: ["workspace_id","on_behalf_of"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
     }
-    Functions: {
-      can_access: {
-        Args: { rid: string; rtype: Database["public"]["Enums"]["resource_type"]; ws: string }
-        Returns: boolean
-      }
-      has_role: {
-        Args: { roles: Database["public"]["Enums"]["member_role"][]; ws: string }
-        Returns: boolean
-      }
-      is_member: {
-        Args: { ws: string }
-        Returns: boolean
-      }
+                  ]
+                },"approval_delegation": {
+                  Row: {
+                    "created_at": string,"delegate_membership_id": string,"granted_by": string,"id": string,"proposal_type": string,"revoked_at": string | null,"valid_from": string,"valid_until": string | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"delegate_membership_id": string,"granted_by": string,"id"?: string,"proposal_type": string,"revoked_at"?: string | null,"valid_from"?: string,"valid_until"?: string | null,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"delegate_membership_id"?: string,"granted_by"?: string,"id"?: string,"proposal_type"?: string,"revoked_at"?: string | null,"valid_from"?: string,"valid_until"?: string | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "approval_delegation_workspace_id_delegate_membership_id_fkey"
+      columns: ["workspace_id","delegate_membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "approval_delegation_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
     }
-    Enums: {
-      actor_type: "person" | "agent"
-      invitation_status: "pending" | "accepted" | "revoked" | "expired"
-      member_role: "owner" | "employee" | "contractor" | "viewer"
-      membership_status: "invited" | "active" | "revoked"
-      proposal_status: "pending" | "approved" | "rejected"
-      resource_type: "client" | "project"
+                  ]
+                },"audit_event": {
+                  Row: {
+                    "action": string,"actor_type": Database["public"]['Enums']["actor_type"],"actor_user_id": string | null,"agent_grant_id": string | null,"created_at": string,"id": number,"membership_id": string | null,"metadata": NonNullable<Json>,"target_id": string | null,"target_table": string | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_type": Database["public"]['Enums']["actor_type"],"actor_user_id"?: string | null,"agent_grant_id"?: string | null,"created_at"?: string,"id"?: never,"membership_id"?: string | null,"metadata"?: NonNullable<Json>,"target_id"?: string | null,"target_table"?: string | null,"workspace_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_type"?: Database["public"]['Enums']["actor_type"],"actor_user_id"?: string | null,"agent_grant_id"?: string | null,"created_at"?: string,"id"?: never,"membership_id"?: string | null,"metadata"?: NonNullable<Json>,"target_id"?: string | null,"target_table"?: string | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_event_workspace_id_agent_grant_id_fkey"
+      columns: ["workspace_id","agent_grant_id"]
+isOneToOne: false
+      referencedRelation: "agent_grant"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "audit_event_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_event_workspace_id_membership_id_fkey"
+      columns: ["workspace_id","membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
     }
-    CompositeTypes: {
-      [_ in never]: never
+                  ]
+                },"change_proposal": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant"?: string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status"?: Database["public"]['Enums']["proposal_status"],"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"proposal_type"?: string,"proposed_by"?: string,"proposed_via_agent_grant"?: string | null,"resource_id"?: string,"resource_type"?: Database["public"]['Enums']["resource_type"],"status"?: Database["public"]['Enums']["proposal_status"],"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "change_proposal_workspace_id_decided_by_fkey"
+      columns: ["workspace_id","decided_by"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "change_proposal_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "change_proposal_workspace_id_proposed_by_fkey"
+      columns: ["workspace_id","proposed_by"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "change_proposal_workspace_id_proposed_via_agent_grant_fkey"
+      columns: ["workspace_id","proposed_via_agent_grant"]
+isOneToOne: false
+      referencedRelation: "agent_grant"
+      referencedColumns: ["workspace_id","id"]
     }
-  }
+                  ]
+                },"invitation": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["invitation_status"],"token_hash": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by": string,"role": Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["invitation_status"],"token_hash": string,"workspace_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["invitation_status"],"token_hash"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitation_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"membership": {
+                  Row: {
+                    "created_at": string,"id": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["membership_status"],"updated_at": string,"user_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"role": Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["membership_status"],"updated_at"?: string,"user_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["membership_status"],"updated_at"?: string,"user_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "membership_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workspace": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"id"?: string,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "can_access":
+{ Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
+                           },
+"has_role":
+{ Args: { "roles": (Database["public"]['Enums']["member_role"])[],"ws": string }; Returns: boolean
+                           },
+"is_member":
+{ Args: { "ws": string }; Returns: boolean
+                           }
+          }
+          Enums: {
+            "actor_type": "person"|"agent","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
@@ -449,25 +245,21 @@ export type Tables<
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
     : never
+  : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
@@ -477,22 +269,20 @@ export type TablesInsert<
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
     : never
+  : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
@@ -502,22 +292,20 @@ export type TablesUpdate<
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
     : never
+  : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
@@ -527,24 +315,32 @@ export type Enums<
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
 
 export const Constants = {
-  public: {
-    Enums: {
-      actor_type: ["person", "agent"],
-      invitation_status: ["pending", "accepted", "revoked", "expired"],
-      member_role: ["owner", "employee", "contractor", "viewer"],
-      membership_status: ["invited", "active", "revoked"],
-      proposal_status: ["pending", "approved", "rejected"],
-      resource_type: ["client", "project"],
-    },
-  },
+  "public": {
+          Enums: {
+            "actor_type": ["person", "agent"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
+          }
+        }
 } as const

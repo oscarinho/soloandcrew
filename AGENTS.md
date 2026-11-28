@@ -24,8 +24,10 @@ npm test
 supabase start
 supabase db reset
 supabase migration new <nombre>
-npx supabase gen types typescript --local > lib/supabase/types.ts
+supabase gen types typescript --schema public > lib/supabase/types.ts
 ```
+
+CI regenera types.ts y falla si difiere; si falla, baja el artefacto types-generated de la corrida (gh run download <run-id> -n types-generated) y cópialo a lib/supabase/types.ts.
 
 Variables: `.env.example` documenta `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Nunca subas `.env.local` ni service role.
 
