@@ -76,3 +76,47 @@ insert into public.profile (user_id, display_name, timezone) values
   ('00000000-0000-0000-0000-0000000000a2', 'Empleado de prueba', 'America/Guayaquil'),
   ('00000000-0000-0000-0000-0000000000a3', 'Freelancer de prueba', 'America/Guayaquil'),
   ('00000000-0000-0000-0000-0000000000a4', 'Lector de prueba', 'America/Guayaquil');
+
+-- C1: CRM. UUIDs fijos (forma 00000000-0000-0000-0000-000000000NNN):
+--   contractor CRM   usuario …00a5 (crm-contractor@example.test), membresía …00c5
+--                    (contractor aparte para no cambiar las concesiones del contractor de N4)
+--   empresas         0201 (asignada como 'client' al contractor CRM y al viewer), 0202 (sin asignar)
+--   contactos        0211 (de 0201), 0212 (de 0202), 0213 (sin empresa)
+--   oportunidades    0221 (0201), 0222 (0202)
+--   conversación     0231 (contacto 0211)
+insert into auth.users (
+  instance_id, id, aud, role, email, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values (
+  '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-0000000000a5', 'authenticated', 'authenticated',
+  'crm-contractor@example.test', now(),
+  '{"provider":"email","providers":["email"]}', '{"full_name":"Freelancer CRM de prueba"}', now(), now(),
+  '', '', '', ''
+);
+
+insert into public.membership (id, workspace_id, user_id, role, status) values
+  ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a5', 'contractor', 'active');
+
+insert into public.profile (user_id, display_name, timezone) values
+  ('00000000-0000-0000-0000-0000000000a5', 'Freelancer CRM de prueba', 'America/Guayaquil');
+
+insert into public.company (id, workspace_id, name, website, created_by) values
+  ('00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-0000000000b1', 'Cliente Asignado S.A.', 'https://asignado.example.test', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000202', '00000000-0000-0000-0000-0000000000b1', 'Cliente Reservado Cía.', null, '00000000-0000-0000-0000-0000000000a1');
+
+insert into public.access_grant (workspace_id, membership_id, resource_type, resource_id, granted_by) values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c5', 'client', '00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c4', 'client', '00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-0000000000a1');
+
+insert into public.contact (id, workspace_id, company_id, full_name, email, source, created_by) values
+  ('00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000201', 'Ana Asignada', 'ana@asignado.example.test', 'referido', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000212', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000202', 'Bruno Reservado', 'bruno@reservado.example.test', 'web', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000213', '00000000-0000-0000-0000-0000000000b1', null, 'Carla Sin Empresa', null, 'evento', '00000000-0000-0000-0000-0000000000a1');
+
+insert into public.opportunity (id, workspace_id, contact_id, company_id, title, stage, amount, currency, created_by) values
+  ('00000000-0000-0000-0000-000000000221', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000201', 'Rediseño de marca', 'propuesta', 1500.00, 'USD', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000222', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000212', '00000000-0000-0000-0000-000000000202', 'Mantenimiento web', 'conversacion', null, null, '00000000-0000-0000-0000-0000000000a1');
+
+insert into public.interaction (id, workspace_id, contact_id, opportunity_id, channel, summary, outcome, evidence_type, created_by) values
+  ('00000000-0000-0000-0000-000000000231', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000221', 'videollamada', 'Revisamos el alcance del rediseño', 'Envía propuesta el lunes', 'observed', '00000000-0000-0000-0000-0000000000a1');
