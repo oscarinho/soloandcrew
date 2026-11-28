@@ -115,6 +115,72 @@ isOneToOne: false
       referencedColumns: ["workspace_id","id"]
     }
                   ]
+                },"board": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"name": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"board_card": {
+                  Row: {
+                    "archived_at": string | null,"board_id": string,"created_at": string,"created_by": string | null,"description": string | null,"due_on": string | null,"id": string,"labels": (string)[],"list_id": string,"position": number,"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"board_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"due_on"?: string | null,"id"?: string,"labels"?: (string)[],"list_id": string,"position": number,"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"board_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"due_on"?: string | null,"id"?: string,"labels"?: (string)[],"list_id"?: string,"position"?: number,"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_card_board_fkey"
+      columns: ["workspace_id","board_id"]
+isOneToOne: false
+      referencedRelation: "board"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "board_card_list_fkey"
+      columns: ["list_id","board_id"]
+isOneToOne: false
+      referencedRelation: "board_list"
+      referencedColumns: ["id","board_id"]
+    }
+                  ]
+                },"board_list": {
+                  Row: {
+                    "board_id": string,"created_at": string,"id": string,"name": string,"position": number,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_id": string,"created_at"?: string,"id"?: string,"name": string,"position": number,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "board_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"position"?: number,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_list_board_fkey"
+      columns: ["workspace_id","board_id"]
+isOneToOne: false
+      referencedRelation: "board"
+      referencedColumns: ["workspace_id","id"]
+    }
+                  ]
                 },"change_proposal": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
@@ -475,7 +541,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "can_access":
+            "board_place_card":
+{ Args: { "p_before"?: string,"p_board": string,"p_card": string,"p_list": string }; Returns: boolean
+                           },
+"board_shift_list":
+{ Args: { "p_board": string,"p_direction": number,"p_list": string }; Returns: boolean
+                           },
+"can_access":
 { Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
                            },
 "create_workspace":
