@@ -5,12 +5,22 @@ on:
   push:
     branches: [main]
 
+# Cancela corridas viejas del mismo PR cuando llega un push nuevo.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
+  # Lo que ya existía, más `build`. Mantiene el id `check` por si es un check requerido.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -18,3 +28,79 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          # Valores de relleno públicos: solo para que el build no falle. Nada secreto.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+
+  # Base de datos real: levanta Supabase en el runner, aplica migraciones + seed
+  # y comprueba que lib/supabase/types.ts coincide con el esquema.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Fija la versión del CLI: la salida de `gen types` cambia entre versiones
+      # y rompería el diff. Súbela a propósito, junto con un types.ts regenerado.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      # Solo lo necesario: Postgres, Auth, REST y gateway. Sin Studio, Realtime,
+      # Storage, funciones edge, logs ni correo (más rápido y sin imágenes de más).
+      - name: Start Supabase
+        run: supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,studio,mailpit,supavisor
+
+      # Reaplica TODAS las migraciones desde cero y el seed. Falla si alguna rompe.
+      - name: Reset database (migrations + seed)
+        run: supabase db reset
+
+      - name: Lint SQL functions
+        run: supabase db lint --fail-on error
+
+      - name: Generate types and check they are committed
+        run: |
+          supabase gen types typescript --schema public > lib/supabase/types.ts
+          if ! git diff --ignore-space-at-eol --exit-code lib/supabase/types.ts; then
+            cp lib/supabase/types.ts "$RUNNER_TEMP/types.generated.ts"
+            echo "::error file=lib/supabase/types.ts::types.ts no coincide con el esquema. Descarga el artefacto types-generated de esta corrida, cópialo a lib/supabase/types.ts y sube el cambio."
+            exit 1
+          fi
+
+      # Si types.ts no coincide, deja el archivo correcto para que un agente (o Óscar)
+      # lo descargue sin necesitar Docker: gh run download <run-id> -n types-generated
+      - name: Upload generated types (only on mismatch)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: types-generated
+          path: ${{ runner.temp }}/types.generated.ts
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Variables para pruebas que hablen con la base local (N4). No son secretos:
+      # son las llaves fijas de demo del stack local, que solo existe en este runner.
+      - name: Export local Supabase env
+        run: |
+          supabase status -o env | tee /tmp/supabase.env > /dev/null
+          {
+            echo "SUPABASE_TEST_URL=$(grep '^API_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+            echo "SUPABASE_TEST_ANON_KEY=$(grep '^ANON_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+            echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$(grep '^SERVICE_ROLE_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+            echo "SUPABASE_TEST_JWT_SECRET=$(grep '^JWT_SECRET=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+            echo "SUPABASE_TEST_DB_URL=$(grep '^DB_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+          } >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      # Corre las pruebas con la base local disponible. Las pruebas de RLS (N4) leen
+      # SUPABASE_TEST_*; las que no las necesitan simplemente pasan de nuevo.
+      - name: Tests against local Supabase
+        run: npm test
