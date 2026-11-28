@@ -73,6 +73,80 @@ export function dueBucket(dueOn: string | null, today: string, days = 7): DueBuc
   return "mas_tarde";
 }
 
+// --- Calendario (K1) ---
+
+// Primer día del mes de la fecha.
+export function startOfMonth(date: string): string {
+  toUtc(date);
+  return `${date.slice(0, 7)}-01`;
+}
+
+// Primer día del mes desplazado n meses.
+export function addMonths(date: string, months: number): string {
+  const d = toUtc(startOfMonth(date));
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return fromUtc(d);
+}
+
+// Último día del mes de la fecha.
+export function endOfMonth(date: string): string {
+  return addDays(addMonths(date, 1), -1);
+}
+
+export type CalendarView = "semana" | "mes" | "lista";
+
+export function parseCalendarView(raw: unknown): CalendarView {
+  return raw === "mes" || raw === "lista" ? raw : "semana";
+}
+
+export type CalendarRange = {
+  view: CalendarView;
+  // Días que se muestran (from..to, ambos incluidos).
+  from: string;
+  to: string;
+  // Mes de referencia: en la vista mes se atenúan los días de fuera.
+  monthStart: string;
+  monthEnd: string;
+  // Ancla de la página anterior y siguiente.
+  prev: string;
+  next: string;
+};
+
+// Rango de cada vista: semana de lunes a domingo; mes en rejilla de semanas
+// completas (lunes a domingo); lista con los días del mes.
+export function calendarRange(view: CalendarView, anchor: string): CalendarRange {
+  const monthStart = startOfMonth(anchor);
+  const monthEnd = endOfMonth(anchor);
+  if (view === "semana") {
+    const from = startOfWeek(anchor);
+    return { view, from, to: addDays(from, 6), monthStart, monthEnd, prev: addDays(from, -7), next: addDays(from, 7) };
+  }
+  const prev = addMonths(anchor, -1);
+  const next = addMonths(anchor, 1);
+  if (view === "mes") {
+    const from = startOfWeek(monthStart);
+    const to = addDays(startOfWeek(monthEnd), 6);
+    return { view, from, to, monthStart, monthEnd, prev, next };
+  }
+  return { view, from: monthStart, to: monthEnd, monthStart, monthEnd, prev, next };
+}
+
+// Máximo de días de un .ics (ambos extremos incluidos).
+export const ICS_MAX_DAYS = 366;
+
+export type DateRangeResult = { ok: true; from: string; to: string } | { ok: false; error: string };
+
+// Valida desde/hasta (YYYY-MM-DD, ambos incluidos) para la descarga .ics.
+export function parseDateRange(from: unknown, to: unknown, maxDays = ICS_MAX_DAYS): DateRangeResult {
+  if (!isIsoDate(from) || !isIsoDate(to)) {
+    return { ok: false, error: "Fechas inválidas: usa desde y hasta con formato YYYY-MM-DD." };
+  }
+  const days = diffDays(from, to) + 1;
+  if (days < 1) return { ok: false, error: "La fecha «hasta» es anterior a «desde»." };
+  if (days > maxDays) return { ok: false, error: `El rango admite como máximo ${maxDays} días.` };
+  return { ok: true, from, to };
+}
+
 // «vie, 28 nov» en español, para fechas de día completo (sin conversión de zona).
 export function formatDay(date: string): string {
   return new Intl.DateTimeFormat("es-EC", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
