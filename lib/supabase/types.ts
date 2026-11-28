@@ -265,6 +265,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"doc": {
+                  Row: {
+                    "archived_at": string | null,"content": NonNullable<Json>,"created_at": string,"created_by": string | null,"icon": string | null,"id": string,"parent_id": string | null,"position": number,"search_tsv": unknown,"tags": (string)[],"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"content"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"parent_id"?: string | null,"position"?: number,"search_tsv"?: unknown,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"content"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"parent_id"?: string | null,"position"?: number,"search_tsv"?: unknown,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "doc_parent_fkey"
+      columns: ["workspace_id","parent_id"]
+isOneToOne: false
+      referencedRelation: "doc"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "doc_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gen_credential": {
                   Row: {
                     "base_url": string,"created_at": string,"created_by": string | null,"id": string,"key_last4": string,"provider": Database["public"]['Enums']["gen_provider"],"updated_at": string,"vault_secret_id": string,"workspace_id": string
@@ -556,6 +582,9 @@ isOneToOne: false
 "decide_change_proposal":
 { Args: { "p_approve": boolean,"p_proposal": string }; Returns: Database["public"]['Enums']["proposal_status"]
                            },
+"doc_blocks_text":
+{ Args: { "blocks": Json }; Returns: string
+                           },
 "gen_complete_image":
 { Args: { "p_model": string,"p_prompt": string,"p_provider": Database["public"]['Enums']["gen_provider"],"p_size": string,"p_workspace": string }; Returns: Json
                            },
@@ -588,6 +617,9 @@ isOneToOne: false
                            },
 "is_member":
 { Args: { "ws": string }; Returns: boolean
+                           },
+"save_doc":
+{ Args: { "p_content": Json,"p_expected_version": number,"p_id": string,"p_title": string }; Returns: number
                            }
           }
           Enums: {
