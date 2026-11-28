@@ -199,6 +199,72 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"gen_credential": {
+                  Row: {
+                    "base_url": string,"created_at": string,"created_by": string | null,"id": string,"key_last4": string,"provider": Database["public"]['Enums']["gen_provider"],"updated_at": string,"vault_secret_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_url"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"key_last4": string,"provider": Database["public"]['Enums']["gen_provider"],"updated_at"?: string,"vault_secret_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "base_url"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"key_last4"?: string,"provider"?: Database["public"]['Enums']["gen_provider"],"updated_at"?: string,"vault_secret_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gen_credential_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gen_output": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"file_name": string | null,"generation_meta": NonNullable<Json>,"id": string,"kind": Database["public"]['Enums']["gen_kind"],"media_asset_id": string | null,"mime_type": string | null,"model": string,"provider": Database["public"]['Enums']["gen_provider"],"storage_path": string | null,"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"file_name"?: string | null,"generation_meta"?: NonNullable<Json>,"id"?: string,"kind": Database["public"]['Enums']["gen_kind"],"media_asset_id"?: string | null,"mime_type"?: string | null,"model": string,"provider": Database["public"]['Enums']["gen_provider"],"storage_path"?: string | null,"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"file_name"?: string | null,"generation_meta"?: NonNullable<Json>,"id"?: string,"kind"?: Database["public"]['Enums']["gen_kind"],"media_asset_id"?: string | null,"mime_type"?: string | null,"model"?: string,"provider"?: Database["public"]['Enums']["gen_provider"],"storage_path"?: string | null,"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gen_output_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gen_usage": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"credential_id": string | null,"error_code": string | null,"id": string,"input_tokens": number | null,"kind": Database["public"]['Enums']["gen_kind"],"model": string,"output_tokens": number | null,"prompt_chars": number,"provider": Database["public"]['Enums']["gen_provider"],"status": string,"units": number | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"credential_id"?: string | null,"error_code"?: string | null,"id"?: string,"input_tokens"?: number | null,"kind": Database["public"]['Enums']["gen_kind"],"model": string,"output_tokens"?: number | null,"prompt_chars": number,"provider": Database["public"]['Enums']["gen_provider"],"status": string,"units"?: number | null,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"credential_id"?: string | null,"error_code"?: string | null,"id"?: string,"input_tokens"?: number | null,"kind"?: Database["public"]['Enums']["gen_kind"],"model"?: string,"output_tokens"?: number | null,"prompt_chars"?: number,"provider"?: Database["public"]['Enums']["gen_provider"],"status"?: string,"units"?: number | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gen_usage_credential_fkey"
+      columns: ["workspace_id","credential_id"]
+isOneToOne: false
+      referencedRelation: "gen_credential"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "gen_usage_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"identity_consent": {
                   Row: {
                     "decided_at": string,"granted": boolean,"id": string,"owner_membership_id": string,"purpose": Database["public"]['Enums']["identity_purpose"],"workspace_id": string
@@ -418,6 +484,27 @@ isOneToOne: false
 "decide_change_proposal":
 { Args: { "p_approve": boolean,"p_proposal": string }; Returns: Database["public"]['Enums']["proposal_status"]
                            },
+"gen_complete_image":
+{ Args: { "p_model": string,"p_prompt": string,"p_provider": Database["public"]['Enums']["gen_provider"],"p_size": string,"p_workspace": string }; Returns: Json
+                           },
+"gen_complete_text":
+{ Args: { "p_model": string,"p_prompt": string,"p_provider": Database["public"]['Enums']["gen_provider"],"p_workspace": string }; Returns: Json
+                           },
+"gen_delete_api_key":
+{ Args: { "p_provider": Database["public"]['Enums']["gen_provider"],"p_workspace": string }; Returns: undefined
+                           },
+"gen_discard_image":
+{ Args: { "p_id": string,"p_workspace": string }; Returns: undefined
+                           },
+"gen_record_image":
+{ Args: { "p_bytes": number,"p_id": string,"p_meta": Json,"p_mime": string,"p_model": string,"p_title": string,"p_workspace": string }; Returns: string
+                           },
+"gen_retitle_output":
+{ Args: { "p_id": string,"p_title": string,"p_workspace": string }; Returns: boolean
+                           },
+"gen_save_api_key":
+{ Args: { "p_base_url": string,"p_key": string,"p_provider": Database["public"]['Enums']["gen_provider"],"p_workspace": string }; Returns: string
+                           },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["member_role"])[],"ws": string }; Returns: boolean
                            },
@@ -432,7 +519,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
+            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -548,7 +635,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
+            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
           }
         }
 } as const
