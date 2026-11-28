@@ -547,6 +547,50 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"task": {
+                  Row: {
+                    "assignee_membership_id": string | null,"company_id": string | null,"completed_at": string | null,"contact_id": string | null,"created_at": string,"created_by": string | null,"due_on": string | null,"id": string,"notes": string | null,"opportunity_id": string | null,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_workspace_id_assignee_membership_id_fkey"
+      columns: ["workspace_id","assignee_membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "task_workspace_id_company_id_fkey"
+      columns: ["workspace_id","company_id"]
+isOneToOne: false
+      referencedRelation: "company"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "task_workspace_id_contact_id_fkey"
+      columns: ["workspace_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contact"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "task_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_workspace_id_opportunity_id_fkey"
+      columns: ["workspace_id","opportunity_id"]
+isOneToOne: false
+      referencedRelation: "opportunity"
+      referencedColumns: ["workspace_id","id"]
+    }
+                  ]
                 },"workspace": {
                   Row: {
                     "created_at": string,"created_by": string,"id": string,"name": string,"updated_at": string
@@ -623,7 +667,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
+            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project","task_status": "pendiente"|"en_curso"|"hecho"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -739,7 +783,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
+            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"],"task_status": ["pendiente", "en_curso", "hecho"]
           }
         }
 } as const

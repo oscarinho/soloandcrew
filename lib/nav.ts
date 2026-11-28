@@ -6,7 +6,7 @@ export type NavSection = { href: string; label: string; ready: boolean };
 export const NAV_SECTIONS: readonly NavSection[] = [
   { href: "/espacio", label: "Hoy", ready: true },
   { href: "/espacio/personas", label: "Personas", ready: true },
-  { href: "/espacio/tareas", label: "Tareas", ready: false },
+  { href: "/espacio/tareas", label: "Tareas", ready: true },
   { href: "/espacio/calendario", label: "Calendario", ready: false },
   { href: "/espacio/contenido", label: "Contenido", ready: false },
   { href: "/espacio/marca", label: "Marca", ready: false },

@@ -5,6 +5,9 @@ import { companyOptions, crmPermissions, currentRole, type OpportunityRow } from
 import { formatAmount, STAGE_LABEL } from "@/lib/crm/validation";
 import { DEFAULT_TIMEZONE, parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
+import { TASK_COLUMNS, type TaskRow } from "@/lib/tasks/queries";
+import { TASK_STATUS_LABEL } from "@/lib/tasks/validation";
+import { DoneButton, TaskMeta } from "../../tareas/ui";
 import { updateContact } from "../actions";
 import { box, ContactFields, Flash } from "../ui";
 
@@ -75,7 +78,7 @@ async function Contacto({ params, searchParams }: Props) {
     .maybeSingle();
   if (!contact) notFound();
 
-  const [{ data: profile }, role, company, oppsRes, interactionsRes] = await Promise.all([
+  const [{ data: profile }, role, company, oppsRes, interactionsRes, tasksRes] = await Promise.all([
     supabase.from("profile").select("timezone").eq("user_id", user.id).maybeSingle(),
     currentRole(supabase, contact.workspace_id),
     contactCompany(supabase, contact.company_id),
@@ -86,7 +89,16 @@ async function Contacto({ params, searchParams }: Props) {
       .eq("contact_id", id)
       .order("occurred_at", { ascending: false })
       .limit(100),
+    supabase
+      .from("task")
+      .select(TASK_COLUMNS)
+      .eq("contact_id", id)
+      .order("due_on", { ascending: true, nullsFirst: false })
+      .limit(100),
   ]);
+  const tasks: TaskRow[] = tasksRes.data ?? [];
+  const followUp = (params: Record<string, string>) =>
+    `/espacio/tareas?${new URLSearchParams({ nuevo: "1", ...params }).toString()}`;
   const perms = crmPermissions(role);
   const editing = perms.canWrite && sp.editar === "1";
   const companies = editing ? await companyOptions(supabase, contact.workspace_id) : [];
@@ -130,6 +142,33 @@ async function Contacto({ params, searchParams }: Props) {
             <li key={o.id}>
               <strong>{o.title}</strong> · {STAGE_LABEL[o.stage]} · {formatAmount(o.amount, o.currency)}
               {o.stage === "perdida" && o.lost_reason && <> · Motivo: {o.lost_reason}</>}
+              {perms.canWrite && (
+                <>
+                  {" "}
+                  · <Link href={followUp({ contacto: contact.id, oportunidad: o.id })}>Nuevo seguimiento</Link>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2>Seguimientos</h2>
+      {perms.canWrite && (
+        <p>
+          <Link href={followUp({ contacto: contact.id })}>+ Nuevo seguimiento</Link>
+        </p>
+      )}
+      {tasksRes.error && <p role="alert">No se pudieron cargar los seguimientos.</p>}
+      {tasks.length === 0 ? (
+        <p>Sin seguimientos.</p>
+      ) : (
+        <ul style={{ listStyle: "none", padding: 0 }}>
+          {tasks.map((t) => (
+            <li key={t.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
+              {perms.canWrite && t.status !== "hecho" && <DoneButton id={t.id} back={`/espacio/personas/${contact.id}`} />}{" "}
+              <strong>{t.title}</strong> · {TASK_STATUS_LABEL[t.status]}
+              <TaskMeta task={{ ...t, contact_id: null, opportunity_id: null }} />
             </li>
           ))}
         </ul>
