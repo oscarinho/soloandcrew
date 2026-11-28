@@ -432,7 +432,7 @@ create function public.gen_record_image(
 returns text language plpgsql security invoker set search_path = ''
 as $$
 declare
-  v_library boolean := to_regclass('public.media_asset') is not null;
+  v_library regclass := to_regclass('public.media_asset');
   v_filename text := case p_mime when 'image/png' then 'imagen.png' when 'image/jpeg' then 'imagen.jpg' end;
   v_path text := p_workspace::text || '/' || p_id::text || '/' || v_filename;
 begin
@@ -442,12 +442,12 @@ begin
   insert into public.gen_output (id, workspace_id, kind, provider, model, title, file_name,
     storage_path, mime_type, media_asset_id, generation_meta)
   values (p_id, p_workspace, 'image', 'openai_compatible', p_model, p_title, v_filename,
-    v_path, p_mime, case when v_library then p_id end, p_meta);
+    v_path, p_mime, case when v_library is not null then p_id end, p_meta);
 
-  if v_library then
-    execute 'insert into public.media_asset
+  if v_library is not null then
+    execute format('insert into %s
       (id, workspace_id, kind, origin, title, file_name, storage_path, mime_type, size_bytes, generation_meta)
-      values ($1, $2, ''image'', ''generated'', $3, $4, $5, $6, $7, $8)'
+      values ($1, $2, ''image'', ''generated'', $3, $4, $5, $6, $7, $8)', v_library)
       using p_id, p_workspace, p_title, v_filename, v_path, p_mime, p_bytes, p_meta;
     return 'media-library';
   end if;
@@ -460,10 +460,11 @@ returns void language plpgsql security invoker set search_path = ''
 as $$
 declare
   v_removed public.gen_output;
+  v_library regclass := to_regclass('public.media_asset');
 begin
   delete from public.gen_output where workspace_id = p_workspace and id = p_id and kind = 'image' returning * into v_removed;
-  if v_removed.media_asset_id is not null and to_regclass('public.media_asset') is not null then
-    execute 'delete from public.media_asset where workspace_id = $1 and id = $2 and storage_path = $3 and origin = ''generated'''
+  if v_removed.media_asset_id is not null and v_library is not null then
+    execute format('delete from %s where workspace_id = $1 and id = $2 and storage_path = $3 and origin = ''generated''', v_library)
       using p_workspace, v_removed.media_asset_id, v_removed.storage_path;
   end if;
 end;
@@ -474,12 +475,13 @@ returns boolean language plpgsql security invoker set search_path = ''
 as $$
 declare
   v_output public.gen_output;
+  v_library regclass := to_regclass('public.media_asset');
 begin
   update public.gen_output set title = p_title where workspace_id = p_workspace and id = p_id returning * into v_output;
   if not found then return false; end if;
-  if v_output.media_asset_id is not null and to_regclass('public.media_asset') is not null then
-    execute 'update public.media_asset set title = $1
-      where workspace_id = $2 and id = $3 and storage_path = $4 and origin = ''generated'''
+  if v_output.media_asset_id is not null and v_library is not null then
+    execute format('update %s set title = $1
+      where workspace_id = $2 and id = $3 and storage_path = $4 and origin = ''generated''', v_library)
       using p_title, p_workspace, v_output.media_asset_id, v_output.storage_path;
   end if;
   return true;
