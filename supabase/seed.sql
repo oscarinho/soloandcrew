@@ -120,3 +120,15 @@ insert into public.opportunity (id, workspace_id, contact_id, company_id, title,
 
 insert into public.interaction (id, workspace_id, contact_id, opportunity_id, channel, summary, outcome, evidence_type, created_by) values
   ('00000000-0000-0000-0000-000000000231', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000221', 'videollamada', 'Revisamos el alcance del rediseño', 'Envía propuesta el lunes', 'observed', '00000000-0000-0000-0000-0000000000a1');
+
+-- C3b: tareas. UUIDs fijos (forma 00000000-0000-0000-0000-000000000NNN). Fechas
+-- relativas a current_date para que Hoy siempre tenga vencidas, de hoy y futuras.
+--   0241  vencida (hace 2 días), contacto 0211 → empresa 0201
+--   0242  de hoy, contacto 0212 → empresa 0202
+--   0243  futura (en 3 días), contacto 0211 y oportunidad 0221 → empresa 0201
+--   0244  asignada al contractor CRM (membresía …00c5), sin empresa, mañana
+insert into public.task (id, workspace_id, title, status, due_on, contact_id, opportunity_id, assignee_membership_id, created_by) values
+  ('00000000-0000-0000-0000-000000000241', '00000000-0000-0000-0000-0000000000b1', 'Llamar a Ana por la propuesta', 'pendiente', current_date - 2, '00000000-0000-0000-0000-000000000211', null, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000242', '00000000-0000-0000-0000-0000000000b1', 'Enviar presupuesto a Bruno', 'en_curso', current_date, '00000000-0000-0000-0000-000000000212', null, '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000243', '00000000-0000-0000-0000-0000000000b1', 'Revisar avance del rediseño', 'pendiente', current_date + 3, '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000221', null, '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000244', '00000000-0000-0000-0000-0000000000b1', 'Preparar bocetos internos', 'pendiente', current_date + 1, null, null, '00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000a1');

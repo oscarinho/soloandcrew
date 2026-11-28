@@ -367,7 +367,8 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
                     {perms.canWrite && (
                       <>
                         <StageForm id={o.id} stage={o.stage} />
-                        <Link href={href("oportunidades", { q, page, editar: o.id })}>Editar</Link>
+                        <Link href={href("oportunidades", { q, page, editar: o.id })}>Editar</Link> ·{" "}
+                        <Link href={`/espacio/tareas?nuevo=1&oportunidad=${o.id}`}>Nuevo seguimiento</Link>
                       </>
                     )}
                   </article>
