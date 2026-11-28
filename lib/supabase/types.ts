@@ -199,6 +199,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"identity_consent": {
+                  Row: {
+                    "decided_at": string,"granted": boolean,"id": string,"owner_membership_id": string,"purpose": Database["public"]['Enums']["identity_purpose"],"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string,"granted": boolean,"id"?: string,"owner_membership_id": string,"purpose": Database["public"]['Enums']["identity_purpose"],"workspace_id": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"granted"?: boolean,"id"?: string,"owner_membership_id"?: string,"purpose"?: Database["public"]['Enums']["identity_purpose"],"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "identity_consent_owner_fkey"
+      columns: ["workspace_id","owner_membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "identity_consent_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"identity_item": {
+                  Row: {
+                    "captured_on": string | null,"created_at": string,"duration_seconds": number | null,"file_name": string,"id": string,"kind": Database["public"]['Enums']["identity_kind"],"label": string,"mime_type": string,"notes": string | null,"owner_membership_id": string,"size_bytes": number,"storage_path": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "captured_on"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"file_name": string,"id"?: string,"kind": Database["public"]['Enums']["identity_kind"],"label": string,"mime_type": string,"notes"?: string | null,"owner_membership_id": string,"size_bytes": number,"storage_path": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "captured_on"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"file_name"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["identity_kind"],"label"?: string,"mime_type"?: string,"notes"?: string | null,"owner_membership_id"?: string,"size_bytes"?: number,"storage_path"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "identity_item_owner_fkey"
+      columns: ["workspace_id","owner_membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "identity_item_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"interaction": {
                   Row: {
                     "channel": string | null,"contact_id": string,"created_at": string,"created_by": string | null,"evidence_type": Database["public"]['Enums']["evidence_type"],"id": string,"occurred_at": string,"opportunity_id": string | null,"outcome": string | null,"summary": string,"updated_at": string,"workspace_id": string
@@ -369,12 +421,18 @@ isOneToOne: false
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["member_role"])[],"ws": string }; Returns: boolean
                            },
+"identity_consent_active":
+{ Args: { "p_purpose": Database["public"]['Enums']["identity_purpose"] }; Returns: boolean
+                           },
+"identity_log_view":
+{ Args: { "p_item": string }; Returns: string
+                           },
 "is_member":
 { Args: { "ws": string }; Returns: boolean
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
+            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -490,7 +548,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
+            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
           }
         }
 } as const
