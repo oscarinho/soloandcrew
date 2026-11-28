@@ -20,7 +20,8 @@ create trigger profile_set_updated_at
 -- Helper: el usuario actual comparte con `target` al menos un workspace donde
 -- ambos tienen membresía activa. Si la sesión es de un agente, ese workspace
 -- además debe estar cubierto por su concesión con scope 'read'.
--- Incluye el caso target = auth.uid() (la fila propia).
+-- Incluye el caso target = auth.uid() (la fila propia). Si el usuario actual es
+-- contractor o viewer en ese workspace, solo cuenta si target es el owner.
 -- ---------------------------------------------------------------------------
 create function private.shares_workspace_with(target uuid)
 returns boolean
@@ -38,6 +39,8 @@ as $$
        and me.status = 'active'
        and other.user_id = target
        and other.status = 'active'
+       -- contractor y viewer no ven la lista de miembros (G4): solo su perfil y el del dueño.
+       and (me.role in ('owner', 'employee') or other.role = 'owner' or other.user_id = me.user_id)
        and private.agent_allows(me.workspace_id, 'read')
   );
 $$;

@@ -135,6 +135,22 @@ describe.skipIf(!hasDb)("U1 profile y nombre del espacio", () => {
     expect(r.data).toHaveLength(1);
   });
 
+  it("3b. contractor y viewer leen el perfil del owner pero no el del employee", async () => {
+    for (const sub of [USER.contractor, USER.viewer]) {
+      const db = asUser(sub);
+      const owner = await db.from("profile").select("user_id").eq("user_id", USER.owner);
+      expect(owner.error).toBeNull();
+      expect(owner.data).toEqual([{ user_id: USER.owner }]);
+
+      const employee = await db.from("profile").select("user_id").eq("user_id", USER.employee);
+      expect(employee.error).toBeNull();
+      expect(employee.data).toEqual([]);
+
+      const all = await db.from("profile").select("user_id");
+      expect(all.data?.map((r) => r.user_id).sort()).toEqual([USER.owner, sub].sort());
+    }
+  });
+
   it("4. un usuario de otro workspace no lee perfiles del seed ni al revés", async () => {
     const { data, error } = await admin.auth.admin.createUser({
       email: `u1-otro-${randomUUID()}@example.test`,
