@@ -20,14 +20,11 @@ const WS = "00000000-0000-0000-0000-0000000000b1";
 const USER = {
   owner: "00000000-0000-0000-0000-0000000000a1",
   employee: "00000000-0000-0000-0000-0000000000a2",
-  contractor: "00000000-0000-0000-0000-0000000000a3",
   viewer: "00000000-0000-0000-0000-0000000000a4",
 };
 const MEMBER = {
   owner: "00000000-0000-0000-0000-0000000000c1",
   employee: "00000000-0000-0000-0000-0000000000c2",
-  contractor: "00000000-0000-0000-0000-0000000000c3",
-  viewer: "00000000-0000-0000-0000-0000000000c4",
 };
 const EMPLOYEE_AGENT = "00000000-0000-0000-0000-0000000000e2";
 const PNG = Uint8Array.from(Buffer.from(
@@ -61,7 +58,8 @@ describe.skipIf(!hasDb)("X1 · permisos de la biblioteca", () => {
   const agentGrantIds = new Set<string>();
   const objectPaths = new Set<string>();
   const otherWorkspaceIds = new Set<string>();
-  const otherUserIds = new Set<string>();
+  const createdUserIds = new Set<string>();
+  const testMembershipIds = new Set<string>();
 
   beforeAll(() => {
     admin = createClient<Database>(env.url, env.serviceKey, { auth });
@@ -74,7 +72,8 @@ describe.skipIf(!hasDb)("X1 · permisos de la biblioteca", () => {
     if (assetIds.size) await admin.from("media_asset").delete().in("id", [...assetIds]);
     // La auditoría del workspace del seed es inmutable.
     if (otherWorkspaceIds.size) await admin.from("workspace").delete().in("id", [...otherWorkspaceIds]);
-    for (const id of otherUserIds) await admin.auth.admin.deleteUser(id);
+    if (testMembershipIds.size) await admin.from("membership").delete().in("id", [...testMembershipIds]);
+    for (const id of createdUserIds) await admin.auth.admin.deleteUser(id);
   });
 
   function newAsset(workspaceId = WS): TablesInsert<"media_asset"> & { id: string } {
@@ -103,14 +102,19 @@ describe.skipIf(!hasDb)("X1 · permisos de la biblioteca", () => {
     return row;
   }
 
-  async function createOtherWorkspace() {
+  async function createUser() {
     const user = await admin.auth.admin.createUser({
       email: `x1-${randomUUID()}@example.test`,
       email_confirm: true,
     });
     expect(user.error).toBeNull();
     const userId = user.data.user!.id;
-    otherUserIds.add(userId);
+    createdUserIds.add(userId);
+    return userId;
+  }
+
+  async function createOtherWorkspace() {
+    const userId = await createUser();
     const id = randomUUID();
     const result = await admin.from("workspace").insert({ id, name: "Otro espacio X1", created_by: userId });
     expect(result.error).toBeNull();
@@ -162,11 +166,20 @@ describe.skipIf(!hasDb)("X1 · permisos de la biblioteca", () => {
     }
 
     for (const role of ["contractor", "viewer"] as const) {
+      // Otras suites consultan las concesiones de los usuarios del seed en paralelo.
+      const userId = await createUser();
+      const membershipId = randomUUID();
+      const membership = await admin.from("membership").insert({
+        id: membershipId, workspace_id: WS, user_id: userId, role, status: "active",
+      });
+      expect(membership.error).toBeNull();
+      testMembershipIds.add(membershipId);
+
       const id = randomUUID();
       const { error } = await admin.from("access_grant").insert({
         id,
         workspace_id: WS,
-        membership_id: MEMBER[role],
+        membership_id: membershipId,
         resource_type: "project",
         resource_id: assigned.id,
         granted_by: USER.owner,
@@ -174,7 +187,7 @@ describe.skipIf(!hasDb)("X1 · permisos de la biblioteca", () => {
       expect(error).toBeNull();
       grantIds.add(id);
 
-      const db = asUser(USER[role]);
+      const db = asUser(userId);
       const read = await db.from("media_asset").select("id").in("id", [assigned.id, unassigned.id]);
       expect(read.error).toBeNull();
       expect(read.data).toEqual([{ id: assigned.id }]);
