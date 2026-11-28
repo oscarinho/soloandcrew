@@ -63,3 +63,14 @@ Bloqueante: RLS ausente, secreto expuesto, migración destructiva, falta de prue
 
 - Una corrida larga (scripts/run-cards.sh, ver docs/agent/README.md) implementa, revisa con docs/agent/CHECKLIST-REVISION.md, corrige, abre el PR y espera CI. El push y la apertura del PR los hace el script, no la sesión del agente.
 - Lo que solo Óscar puede hacer va como línea en .agent-logs/TAREAS-OSCAR.md (ignorado por git). Nunca escribas secretos.
+
+## Reglas de las tarjetas de producto (U1 en adelante)
+
+- UI en español, sin librerías de UI nuevas, estilos simples como en `app/espacio`. Componentes de servidor y Server Actions; validación en servidor con funciones puras probadas en `lib/`.
+- Cada tabla nueva: `workspace_id not null`, FK compuestas `(workspace_id, id)` entre tablas de negocio, RLS con `is_member`/`has_role`/`can_access` y `private.agent_allows(workspace_id, 'read')` en SELECT. Los agentes no escriben en tablas de negocio (INSERT/UPDATE/DELETE exigen `not private.is_agent()`); proponen con `change_proposal`.
+- GRANT explícitos a `authenticated` y `service_role` y el mismo `revoke truncate, references, trigger, maintain` que `20261128150000_grants_data_api.sql`; `anon` nada salvo que la spec lo justifique. `updated_at` con `public.set_updated_at`.
+- Fechas con hora en `timestamptz` (UTC) más zona IANA; tareas de día completo como `date`. Zona por defecto `America/Guayaquil` (`profile.timezone`).
+- Datos de prueba solo en `supabase/seed.sql`, con UUIDs fijos documentados al inicio del bloque. Nunca en migraciones.
+- Las migraciones nunca se aplican a la nube desde un agente (`supabase link`, `db push` prohibidos). Óscar ejecuta `npx supabase db push --remote` tras fusionar.
+- Pruebas de base de datos al estilo de `tests/rls-roles.test.ts` (JWT firmados, `describe.skipIf` sin `SUPABASE_TEST_*`), un archivo `tests/<id>-*.test.ts` por tarjeta. Si extraes helpers a `tests/helpers/`, no cambies los casos de N4.
+- Sin variables de entorno ni secretos nuevos. Si una tarjeta los necesitara, no la fuerces: anótalo en `.agent-logs/TAREAS-OSCAR.md` y deja la parte que no depende de eso.

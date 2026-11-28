@@ -5,10 +5,13 @@
 #   lee gh run view --log-failed y corrige hasta CI_ATTEMPTS veces  6) sigue con la siguiente tarjeta.
 # Nunca fusiona: solo Óscar fusiona. Todo lo que el agente necesita está en el repo (AGENTS.md, docs/specs, docs/agent).
 #
-# Uso:     bash scripts/run-cards.sh                       (cola por defecto)
-#          CARDS="N4 N2" bash scripts/run-cards.sh
+# Uso:     caffeinate -i bash scripts/run-cards.sh         (cola por defecto; caffeinate evita que el Mac se duerma)
+#          CARDS="C2 C3b" bash scripts/run-cards.sh
 #          DRY_RUN=1 bash scripts/run-cards.sh             (ensayo: no llama a claude ni hace push)
 # Parar:   touch .agent-logs/STOP      Reanudar: volver a lanzar (cada tarjeta recuerda su etapa)
+# Límite de uso de Claude: el script espera LIMIT_WAIT_MIN minutos y reintenta la misma sesión,
+#          hasta LIMIT_RETRIES veces; si se agota, para y al relanzar retoma donde quedó.
+# Migraciones: el agente nunca las aplica a la nube; el resumen final te da el comando.
 # Salida:  .agent-logs/TAREAS-OSCAR.md (lo único que tienes que hacer tú), un log por sesión y un resumen al final.
 # Compatible con bash 3.2 (macOS).
 
@@ -18,12 +21,14 @@ if [ -z "${RUN_CARDS_COPY:-}" ]; then
   mkdir -p .agent-logs
   cp "$0" .agent-logs/run-cards.running.sh && RUN_CARDS_COPY=1 exec bash .agent-logs/run-cards.running.sh "$@"
 fi
-CARDS="${CARDS:-N4 N2}"
+CARDS="${CARDS:-U1 C1 C2 C3b C4 M1a M1b B1a B1b K1 E1 P1 I1}"
 REVIEW_ROUNDS="${REVIEW_ROUNDS:-1}"   # rondas revisión -> corrección por tarjeta
 FIX_ATTEMPTS="${FIX_ATTEMPTS:-2}"     # correcciones si falla la verificación local
 CI_ATTEMPTS="${CI_ATTEMPTS:-3}"       # correcciones si CI queda en rojo
 MAX_TURNS="${MAX_TURNS:-150}"         # turnos máximos por sesión
 CHECKS_WAIT="${CHECKS_WAIT:-180}"     # segundos esperando a que CI registre checks tras el push
+LIMIT_WAIT_MIN="${LIMIT_WAIT_MIN:-30}" # espera tras tocar el límite de uso de Claude
+LIMIT_RETRIES="${LIMIT_RETRIES:-12}"  # reintentos tras el límite (12 x 30 min = 6 h)
 DRY_RUN="${DRY_RUN:-0}"
 LOGS=".agent-logs"
 [ "$DRY_RUN" = 1 ] && LOGS=".agent-logs/ensayo"   # el ensayo no deja estado que afecte a la corrida real
@@ -31,19 +36,32 @@ TASKS="$LOGS/TAREAS-OSCAR.md"
 DOCS=".agent-logs/agent-docs"   # copia de docs/agent: las ramas apiladas pueden no tenerlo
 PROMPTS="$DOCS/prompts"
 
-# --- Tarjetas: rama, dependencia, título, specs y modelos ---------------------------------
+# --- Tarjetas: rama, dependencia real, título, spec y modelos ------------------------------
+# Se apilan en el orden de CARDS: cada tarjeta parte de la última DONE aún sin fusionar, así
+# types.ts y las migraciones nunca chocan. dep_of es la dependencia funcional: si quedó BLOCKED,
+# la tarjeta se salta; las que no dependen de ella siguen.
 branch_of() { case "$1" in
-  N1b) echo card/N1b-rls-por-rol;; N1b-fix) echo card/N1b-fix-owner-decide;;
-  N3) echo card/N3-bandeja-aprobaciones;; N4) echo card/N4-pruebas-rls;; N2) echo card/N2-login-google;;
-  *) echo "";; esac; }
-dep_of() { case "$1" in N1b-fix) echo N1b;; N3) echo N1b;; N4) echo N1b;; *) echo "";; esac; }
+  U1) echo card/U1-portada-navegacion-perfil;; C1) echo card/C1-crm-esquema;; C2) echo card/C2-crm-ui;;
+  C3b) echo card/C3b-tareas-y-hoy;; C4) echo card/C4-registrar-conversacion;;
+  M1a) echo card/M1a-tokens-personales;; M1b) echo card/M1b-servidor-mcp;;
+  B1a) echo card/B1a-brand-kit-esquema;; B1b) echo card/B1b-brand-kit-ui;;
+  K1) echo card/K1-calendario;; E1) echo card/E1-piezas-de-contenido;; P1) echo card/P1-paginas;;
+  I1) echo card/I1-importar-contactos-csv;; *) echo "";; esac; }
+dep_of() { case "$1" in
+  C1) echo U1;; C2) echo C1;; C3b) echo C2;; C4) echo C3b;; M1a) echo C3b;; M1b) echo M1a;;
+  B1a) echo M1a;; B1b) echo B1a;; K1) echo C3b;; E1) echo K1;; P1) echo C1;; I1) echo C2;; *) echo "";; esac; }
 title_of() { case "$1" in
-  N1b-fix) echo "[N1b] El dueño puede decidir su propia propuesta";;
-  N3) echo "[N3] Bandeja de aprobaciones";; N4) echo "[N4] Pruebas de RLS por rol";;
-  N2) echo "[N2] Login con Google y primer workspace";; *) echo "[$1]";; esac; }
-spec_of() { case "$1" in N1b-fix) echo "docs/specs/N1b-*.md";; *) echo "docs/specs/$1-*.md";; esac; }
+  U1) echo "[U1] Portada, navegación del espacio y perfil editable";;
+  C1) echo "[C1] CRM: esquema, RLS y pruebas";; C2) echo "[C2] CRM: pantallas de Personas";;
+  C3b) echo "[C3b] Tareas con fecha y vista Hoy";; C4) echo "[C4] Registrar conversación con siguiente paso";;
+  M1a) echo "[M1a] Tokens personales para agentes";; M1b) echo "[M1b] Servidor MCP de solo lectura";;
+  B1a) echo "[B1a] Brand kit: esquema, Storage y RLS";; B1b) echo "[B1b] Brand kit: pantalla Marca";;
+  K1) echo "[K1] Calendario propio y descarga .ics";; E1) echo "[E1] Piezas de contenido con aprobación";;
+  P1) echo "[P1] Páginas con búsqueda y etiquetas";; I1) echo "[I1] Importar contactos desde CSV";;
+  *) echo "[$1]";; esac; }
+spec_of() { echo "docs/specs/$1-*.md"; }
 impl_model_of() { echo "${IMPL_MODEL:-sonnet}"; }
-review_model_of() { case "$1" in N1b-fix|N1b) echo "${REVIEW_MODEL:-opus}";; *) echo "${REVIEW_MODEL:-sonnet}";; esac; }
+review_model_of() { echo "${REVIEW_MODEL:-sonnet}"; }
 
 # --- Permisos de las sesiones de Claude (se suman a .claude/settings.json) ---------------
 SETTINGS_JSON=$(cat <<'JSON'
@@ -90,15 +108,22 @@ render() { # plantilla tarjeta rama base [kind] [info]
 }
 
 QUOTA_HIT=0
-claude_session() { # modelo nombre log   (el prompt llega por stdin)
-  local prompt rc
+LIMIT_HITS=0
+claude_session() { # modelo nombre log   (prompt por stdin; sin tubería, para que QUOTA_HIT y LIMIT_HITS no se pierdan en un subshell)
+  local prompt rc tries=0
   prompt="$(cat)"
   if [ "$DRY_RUN" = 1 ]; then say "  [ensayo] claude -p --model $1 --name $2"; return 0; fi
-  claude -p "$prompt" --model "$1" --permission-mode acceptEdits --max-turns "$MAX_TURNS" \
-    --name "$2" --settings "$SETTINGS_JSON" >"$3" 2>&1
-  rc=$?
-  if [ $rc -ne 0 ] && grep -qiE 'usage limit|rate limit|limit reached|quota|credit balance' "$3"; then QUOTA_HIT=1; fi
-  return $rc
+  while :; do
+    claude -p "$prompt" --model "$1" --permission-mode acceptEdits --max-turns "$MAX_TURNS" \
+      --name "$2" --settings "$SETTINGS_JSON" >"$3" 2>&1
+    rc=$?
+    [ $rc -eq 0 ] && return 0
+    grep -qiE 'usage limit|rate limit|limit reached|limit will reset|quota|credit balance' "$3" || return $rc
+    LIMIT_HITS=$((LIMIT_HITS + 1)); tries=$((tries + 1))
+    if [ "$tries" -gt "$LIMIT_RETRIES" ] || [ -e "$LOGS/STOP" ]; then QUOTA_HIT=1; return $rc; fi
+    say "  límite de uso de Claude ($(date '+%H:%M')): espero $LIMIT_WAIT_MIN min y reintento ($tries/$LIMIT_RETRIES)"
+    sleep $((LIMIT_WAIT_MIN * 60))
+  done
 }
 
 gate() { # verificación local determinista (sin Docker)
@@ -110,24 +135,44 @@ gate() { # verificación local determinista (sin Docker)
 fix_session() { # tarjeta rama base motivo archivo-de-detalle tag
   local card="$1" br="$2" base="$3" before after
   before="$(git rev-parse HEAD)"
-  render "$PROMPTS/fix.md" "$card" "$br" "$base" "$4" "$5" | claude_session "$(impl_model_of "$card")" "$card-fix-$6" "$LOGS/$card.fix-$6.log"
+  claude_session "$(impl_model_of "$card")" "$card-fix-$6" "$LOGS/$card.fix-$6.log" < <(render "$PROMPTS/fix.md" "$card" "$br" "$base" "$4" "$5")
   after="$(git rev-parse HEAD)"
   [ "$DRY_RUN" = 1 ] && return 0
   if [ "$before" = "$after" ]; then say "  aviso: la sesión de corrección no hizo commits ($6)"; return 1; fi
   return 0
 }
 
-resolve_base() { # tarjeta -> imprime la rama base (main o la rama de la dependencia aún sin fusionar)
-  local dep depbr merged open
+is_merged() { # rama -> 0 si su PR está fusionado y no hay otro abierto
+  local merged open
+  merged="$(gh pr list --head "$1" --state merged --json number -q 'length' 2>/dev/null || echo 0)"
+  open="$(gh pr list --head "$1" --state open --json number -q 'length' 2>/dev/null || echo 0)"
+  [ "${merged:-0}" -gt 0 ] && [ "${open:-0}" -eq 0 ]
+}
+
+resolve_base() { # tarjeta -> la última tarjeta DONE anterior en CARDS aún sin fusionar, o main
+  local c prev="" dep depbr
+  for c in $CARDS; do
+    [ "$c" = "$1" ] && break
+    case "$(status_of "$c")" in
+      DONE*) is_merged "$(branch_of "$c")" || prev="$(branch_of "$c")";;
+    esac
+  done
   dep="$(dep_of "$1")"
-  [ -z "$dep" ] && { echo main; return 0; }
+  if [ -z "$prev" ] && [ -n "$dep" ]; then # dependencia fuera de esta cola y aún abierta: se apila sobre ella
+    depbr="$(branch_of "$dep")"
+    if ! is_merged "$depbr" && git ls-remote --exit-code --heads origin "$depbr" >/dev/null 2>&1; then prev="$depbr"; fi
+  fi
+  echo "${prev:-main}"
+}
+
+dep_included() { # tarjeta base -> 0 si la dependencia está fusionada o contenida en la base
+  local dep depbr
+  dep="$(dep_of "$1")"; [ -z "$dep" ] && return 0
+  [ "$DRY_RUN" = 1 ] && return 0
   depbr="$(branch_of "$dep")"
-  merged="$(gh pr list --head "$depbr" --state merged --json number -q 'length' 2>/dev/null || echo 0)"
-  open="$(gh pr list --head "$depbr" --state open --json number -q 'length' 2>/dev/null || echo 0)"
-  if [ "${merged:-0}" -gt 0 ] && [ "${open:-0}" -eq 0 ]; then echo main; return 0; fi
-  if git ls-remote --exit-code --heads origin "$depbr" >/dev/null 2>&1; then echo "$depbr"; return 0; fi
-  if [ "$DRY_RUN" = 1 ]; then echo "$depbr"; return 0; fi
-  echo ""
+  is_merged "$depbr" && return 0
+  git ls-remote --exit-code --heads origin "$depbr" >/dev/null 2>&1 || return 1
+  git merge-base --is-ancestor "origin/$depbr" "origin/$2" 2>/dev/null
 }
 
 prepare_branch() { # rama base
@@ -163,17 +208,19 @@ run_card() {
   if [ -n "$dep" ] && case "$(status_of "$dep")" in BLOCKED*) true;; *) false;; esac; then
     blocked "$card" "depende de $dep, que quedó bloqueada"; return 1
   fi
+  git fetch origin --prune --quiet 2>/dev/null || true
   base="$(resolve_base "$card")"
-  [ -z "$base" ] && { blocked "$card" "su dependencia $dep no está fusionada ni tiene rama en origin: pon $dep antes en CARDS"; return 1; }
+  dep_included "$card" "$base" || { blocked "$card" "su dependencia $dep no está fusionada ni incluida en $base: pon $dep antes en CARDS"; return 1; }
   say "  base: $base"
   [ -n "$(git status --porcelain --untracked-files=no)" ] && { blocked "$card" "hay cambios sin commitear en el árbol de trabajo"; return 1; }
-  prepare_branch "$br" "$base" || { blocked "$card" "no pude preparar la rama"; return 1; }
+  if [ "$DRY_RUN" = 1 ]; then say "  [ensayo] git switch -c $br origin/$base"
+  else prepare_branch "$br" "$base" || { blocked "$card" "no pude preparar la rama"; return 1; }; fi
   if [ "$DRY_RUN" != 1 ]; then npm ci --silent >"$LOGS/$card.npm.log" 2>&1 || { blocked "$card" "npm ci falló"; return 1; }; fi
 
   # 1) implementar
   if ! stage_ge "$card" impl; then
     say "  1/5 implementando"
-    render "$PROMPTS/impl.md" "$card" "$br" "$base" | claude_session "$(impl_model_of "$card")" "$card-impl" "$LOGS/$card.impl.log"
+    claude_session "$(impl_model_of "$card")" "$card-impl" "$LOGS/$card.impl.log" < <(render "$PROMPTS/impl.md" "$card" "$br" "$base")
     [ "$QUOTA_HIT" = 1 ] && return 2
     if [ "$DRY_RUN" != 1 ] && [ "$(count_ahead "$base")" -eq 0 ]; then blocked "$card" "la implementación no dejó commits"; return 1; fi
     set_stage "$card" impl
@@ -185,7 +232,7 @@ run_card() {
     while [ "$r" -le "$REVIEW_ROUNDS" ]; do
       say "  2/5 revisión independiente (ronda $r)"
       review_file="$LOGS/$card.review.md"; rm -f "$review_file"
-      render "$PROMPTS/review.md" "$card" "$br" "$base" | claude_session "$(review_model_of "$card")" "$card-review-$r" "$LOGS/$card.review-$r.log"
+      claude_session "$(review_model_of "$card")" "$card-review-$r" "$LOGS/$card.review-$r.log" < <(render "$PROMPTS/review.md" "$card" "$br" "$base")
       [ "$QUOTA_HIT" = 1 ] && return 2
       verdict="$(grep -o 'VEREDICTO: [A-Z]*' "$review_file" 2>/dev/null | tail -1 | sed 's/VEREDICTO: //')"
       [ "$DRY_RUN" = 1 ] && verdict="OK"
@@ -303,6 +350,19 @@ ORDER=""
 for card in $CARDS; do case "$(status_of "$card")" in DONE*) ORDER="$ORDER $card";; esac; done
 say "Fusiona tú, de abajo hacia arriba y con merge commit, en este orden:${ORDER:- (ninguna tarjeta terminó)}"
 say "Antes activa 'Automatically delete head branches' para que GitHub reencauce los PR apilados."
+MIGS=""
+for card in $ORDER; do
+  [ -n "$(git diff --name-only --diff-filter=A "origin/main...origin/$(branch_of "$card")" -- supabase/migrations 2>/dev/null)" ] && MIGS="$MIGS $card"
+done
+if [ -n "$MIGS" ]; then
+  say ""
+  say "Traen migraciones nuevas:$MIGS. El agente NO las aplica a la nube. Cuando las fusiones, desde la raíz del repo en main actualizado:"
+  say "    npx supabase db push --remote"
+  add_task "[O6] Tras fusionar$MIGS: npx supabase db push --remote (desde main actualizado) | terminal | sin esto producción no tiene las tablas nuevas | 5 min"
+fi
+say ""
+say "Cupo de Claude: si se toca el límite, el script espera $LIMIT_WAIT_MIN min y reintenta solo (hasta $LIMIT_RETRIES veces); si aun así para, relanza el mismo comando y retoma donde quedó."
+[ "$LIMIT_HITS" -gt 0 ] && say "En esta corrida se tocó el límite $LIMIT_HITS vez/veces."
 say ""
 if [ -s "$TASKS" ]; then say "Lo que te toca a ti ($TASKS):"; awk '!seen[$0]++' "$TASKS"; else say "Nada pendiente para ti."; fi
 exit "$EXIT"
