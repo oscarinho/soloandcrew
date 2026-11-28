@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   DEFAULT_TIMEZONE,
@@ -19,6 +20,9 @@ export default function AjustesPage({ searchParams }: { searchParams: SearchPara
   return (
     <section>
       <h1>Ajustes</h1>
+      <p>
+        <Link href="/espacio/ajustes/conexiones">Conexiones con agentes (MCP)</Link>
+      </p>
       <Suspense fallback={<p>Cargando…</p>}>
         <Ajustes searchParams={searchParams} />
       </Suspense>
