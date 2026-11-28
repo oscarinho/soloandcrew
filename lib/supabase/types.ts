@@ -115,6 +115,26 @@ isOneToOne: false
       referencedColumns: ["workspace_id","id"]
     }
                   ]
+                },"brand_kit_version": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"avoid": (string)[],"colors": NonNullable<Json>,"created_at": string,"created_by": string | null,"fonts": NonNullable<Json>,"id": string,"logo_paths": (string)[],"status": string,"updated_at": string,"version": number,"voice": string | null,"voice_examples": (string)[],"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"avoid"?: (string)[],"colors"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"fonts"?: NonNullable<Json>,"id"?: string,"logo_paths"?: (string)[],"status"?: string,"updated_at"?: string,"version"?: number,"voice"?: string | null,"voice_examples"?: (string)[],"workspace_id": string
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"avoid"?: (string)[],"colors"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"fonts"?: NonNullable<Json>,"id"?: string,"logo_paths"?: (string)[],"status"?: string,"updated_at"?: string,"version"?: number,"voice"?: string | null,"voice_examples"?: (string)[],"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "brand_kit_version_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"change_proposal": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
@@ -381,7 +401,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "can_access":
+            "approve_brand_kit":
+{ Args: { "p_version": string }; Returns: number
+                           },
+"can_access":
 { Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
                            },
 "create_personal_token":
