@@ -145,7 +145,7 @@ describe.skipIf(!hasDb)("M1a tokens personales", () => {
     expect(
       (
         await admin.from("membership").insert([
-          { workspace_id: ws, user_id: owner, role: "owner", status: "active" },
+          { id: randomUUID(), workspace_id: ws, user_id: owner, role: "owner", status: "active" },
           { id: mid, workspace_id: ws, user_id: member, role: "employee", status: "active" },
         ])
       ).error,
