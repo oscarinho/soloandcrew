@@ -251,6 +251,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"media_asset": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"description": string | null,"duration_seconds": number | null,"file_name": string,"generation_meta": NonNullable<Json>,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string,"origin": Database["public"]['Enums']["media_origin"],"size_bytes": number,"storage_path": string,"tags": (string)[],"title": string,"updated_at": string,"width": number | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"duration_seconds"?: number | null,"file_name": string,"generation_meta"?: NonNullable<Json>,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string,"origin"?: Database["public"]['Enums']["media_origin"],"size_bytes": number,"storage_path": string,"tags"?: (string)[],"title": string,"updated_at"?: string,"width"?: number | null,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"duration_seconds"?: number | null,"file_name"?: string,"generation_meta"?: NonNullable<Json>,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime_type"?: string,"origin"?: Database["public"]['Enums']["media_origin"],"size_bytes"?: number,"storage_path"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"width"?: number | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "media_asset_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership": {
                   Row: {
                     "created_at": string,"id": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["membership_status"],"updated_at": string,"user_id": string,"workspace_id": string
@@ -354,7 +374,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
+            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -470,7 +490,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
+            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
           }
         }
 } as const
