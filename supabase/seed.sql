@@ -60,3 +60,12 @@ insert into public.audit_event (workspace_id, actor_type, actor_user_id, members
   ('00000000-0000-0000-0000-0000000000b1', 'person', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', null, 'workspace.create', 'workspace', '00000000-0000-0000-0000-0000000000b1'),
   ('00000000-0000-0000-0000-0000000000b1', 'agent', '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000e3', 'change_proposal.create', 'change_proposal', '00000000-0000-0000-0000-000000000101'),
   ('00000000-0000-0000-0000-0000000000b1', 'person', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c2', null, 'change_proposal.create', 'change_proposal', '00000000-0000-0000-0000-000000000102');
+
+-- N3: propuesta con antes/después de un tipo SIN delegación ('pricing').
+-- El dueño puede aprobarla; el empleado (delegado solo para 'content') no.
+insert into public.change_proposal (id, workspace_id, proposal_type, resource_type, resource_id, payload, proposed_by) values
+  ('00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000b1', 'pricing', 'project', '00000000-0000-0000-0000-0000000000f1',
+   '{"before":{"precio_hora":40,"moneda":"USD"},"after":{"precio_hora":45,"moneda":"USD"}}', '00000000-0000-0000-0000-0000000000c3');
+
+insert into public.audit_event (workspace_id, actor_type, actor_user_id, membership_id, agent_grant_id, action, target_table, target_id) values
+  ('00000000-0000-0000-0000-0000000000b1', 'person', '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c3', null, 'change_proposal.create', 'change_proposal', '00000000-0000-0000-0000-000000000103');
