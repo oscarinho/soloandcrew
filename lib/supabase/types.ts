@@ -216,6 +216,12 @@ isOneToOne: false
             "can_access":
 { Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
                            },
+"create_workspace":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"decide_change_proposal":
+{ Args: { "p_approve": boolean,"p_proposal": string }; Returns: Database["public"]['Enums']["proposal_status"]
+                           },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["member_role"])[],"ws": string }; Returns: boolean
                            },
