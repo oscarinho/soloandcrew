@@ -14,7 +14,7 @@ Una sola orden hace, por cada tarjeta de la cola, estos pasos:
     CARDS="C2 C3b" bash scripts/run-cards.sh
     DRY_RUN=1 bash scripts/run-cards.sh           # ensayo sin llamar a claude ni hacer push
 
-Cola por defecto (O6), en orden: U1 C1 C2 C3b C4 M1a M1b B1a B1b K1 E1 P1 I1. Specs en `docs/specs/<ID>-*.md`.
+Cola por defecto, en orden: W1 E2 O7 (la cola de O6 ya está fusionada; para otra usa `CARDS`). Specs en `docs/specs/<ID>-*.md`.
 
 Requisitos en el Mac:
 - git, gh (con `gh auth login` hecho), claude y npm instalados.
