@@ -20,7 +20,7 @@ export function MobileNav() {
         <DialogContent
           title="Solo & Crew"
           description="Navegación del espacio"
-          className="top-0 bottom-0 left-0 max-h-none w-[min(18rem,calc(100vw-2rem))] translate-x-0 translate-y-0 rounded-none rounded-r-panel"
+          className="top-0 bottom-0 left-0 max-h-none w-[min(18rem,calc(100vw-2rem))] translate-x-0 translate-y-0 rounded-none rounded-r-panel border-sidebar-border bg-sidebar text-sidebar-foreground"
         >
           <div className="mt-5">
             <EspacioNav onNavigate={() => setOpen(false)} />

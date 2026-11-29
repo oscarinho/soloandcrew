@@ -100,7 +100,7 @@ export function DoneButton({ id, back }: { id: string; back: string }) {
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value="hecho" />
       <input type="hidden" name="back" value={back} />
-      <Button type="submit" variant="secondary" size="sm">Hecha</Button>
+      <Button type="submit" variant="secondary" size="sm" className="shrink-0 whitespace-nowrap">Hecha</Button>
     </form>
   );
 }

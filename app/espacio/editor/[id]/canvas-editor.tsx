@@ -377,7 +377,7 @@ export function CanvasEditor({ id, workspaceId, title: initialTitle, document: i
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           {readOnly
-            ? <h1 className="min-w-0 truncate font-serif text-2xl font-semibold">{title}</h1>
+            ? <h1 className="min-w-0 truncate text-2xl font-semibold">{title}</h1>
             : <Input aria-label="Título del diseño" className="max-w-md font-semibold" value={title} maxLength={DESIGN_TITLE_MAX}
                 onChange={(event) => commit({ title: event.target.value })} />}
           <span role="status" className="text-sm text-muted-foreground">
@@ -445,7 +445,7 @@ export function CanvasEditor({ id, workspaceId, title: initialTitle, document: i
           {readOnly && <p className="text-sm text-muted-foreground">Puedes ver este diseño y descargar su JSON, pero no editarlo.</p>}
         </aside>
 
-        <div ref={box} className="flex min-w-0 justify-center overflow-hidden rounded-card border border-border bg-muted p-3">
+        <div ref={box} className="canvas-boundary flex min-w-0 justify-center overflow-hidden rounded-card border border-border bg-muted p-3">
           {scale > 0 && (
             <Stage width={doc.width * scale} height={doc.height * scale} scaleX={scale} scaleY={scale} listening={editable}
               onMouseDown={(event) => { if (event.target === event.target.getStage() || event.target.name() === "background") setSelectedId(null); }}

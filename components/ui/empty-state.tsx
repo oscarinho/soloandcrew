@@ -14,7 +14,7 @@ export function EmptyState({ title, description, icon: Icon = Inbox, action, com
       <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
         <Icon size={19} aria-hidden="true" />
       </span>
-      <p className={cn("font-serif font-semibold text-foreground", compact ? "text-base" : "text-xl")}>{title}</p>
+      <p className={cn("font-bold text-foreground", compact ? "text-base" : "text-xl")}>{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
