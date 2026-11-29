@@ -42,3 +42,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .agent-logs/
+
+# W1: fuentes de Excalidraw, copiadas desde node_modules antes de dev y build
+/public/excalidraw/fonts/

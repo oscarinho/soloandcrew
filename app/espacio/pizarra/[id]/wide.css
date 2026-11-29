@@ -1,0 +1,5 @@
+/* W1: solo cuando la página contiene la pizarra, el main del shell deja de
+   limitarse a max-w-6xl para que el lienzo use todo el ancho disponible. */
+.page-content:has(> .whiteboard-wide) {
+  max-width: none;
+}
