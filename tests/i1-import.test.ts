@@ -147,6 +147,7 @@ const USER = {
   viewer: "00000000-0000-0000-0000-0000000000a4",
   crmContractor: "00000000-0000-0000-0000-0000000000a5",
 } as const;
+const OWNER_AGENT_GRANT = "00000000-0000-0000-0000-0000000000e1";
 // Contactos del seed: Ana Asignada (empresa 0201) y Bruno Reservado (empresa 0202).
 const SEED = {
   anaEmail: "ana@asignado.example.test",
@@ -158,20 +159,22 @@ function b64url(input: string): string {
   return Buffer.from(input).toString("base64url");
 }
 
-function signJwt(sub: string): string {
+function signJwt(sub: string, extra: Record<string, unknown> = {}): string {
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const payload = b64url(JSON.stringify({ sub, role: "authenticated", aud: "authenticated", iat: now, exp: now + 3600 }));
+  const payload = b64url(
+    JSON.stringify({ sub, role: "authenticated", aud: "authenticated", iat: now, exp: now + 3600, ...extra }),
+  );
   const signature = createHmac("sha256", env.jwtSecret).update(`${header}.${payload}`).digest("base64url");
   return `${header}.${payload}.${signature}`;
 }
 
 const noSession = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
-function asUser(sub: string): Db {
+function asUser(sub: string, extra: Record<string, unknown> = {}): Db {
   return createClient(env.url, env.anonKey, {
     auth: noSession,
-    global: { headers: { Authorization: `Bearer ${signJwt(sub)}` } },
+    global: { headers: { Authorization: `Bearer ${signJwt(sub, extra)}` } },
   });
 }
 
@@ -203,6 +206,27 @@ describe.skipIf(!hasDb)("I1 import_contacts: lote idempotente bajo RLS", () => {
     return { data, error: res.error };
   }
 
+  const createdUsers: string[] = [];
+  const createdWorkspaces: string[] = [];
+  const createdMemberships: string[] = [];
+
+  async function newUser(prefix: string): Promise<string> {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: `i1-${prefix}-${randomUUID()}@example.test`,
+      email_confirm: true,
+    });
+    if (error || !data.user) throw new Error(`createUser: ${error?.message}`);
+    createdUsers.push(data.user.id);
+    return data.user.id;
+  }
+
+  async function addMembership(ws: string, user: string, role: string, status: string): Promise<string> {
+    const id = randomUUID();
+    expect((await admin.from("membership").insert({ id, workspace_id: ws, user_id: user, role, status })).error).toBeNull();
+    createdMemberships.push(id);
+    return id;
+  }
+
   beforeAll(() => {
     admin = createClient(env.url, env.serviceKey, { auth: noSession });
   });
@@ -211,6 +235,9 @@ describe.skipIf(!hasDb)("I1 import_contacts: lote idempotente bajo RLS", () => {
     await admin.from("contact").delete().eq("workspace_id", WS).like("full_name", `${tag}%`);
     await admin.from("company").delete().eq("workspace_id", WS).like("name", `${tag}%`);
     if (batchIds.length) await admin.from("import_batch").delete().in("id", batchIds);
+    if (createdMemberships.length) await admin.from("membership").delete().in("id", createdMemberships);
+    if (createdWorkspaces.length) await admin.from("workspace").delete().in("id", createdWorkspaces);
+    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
   });
 
   // 3 contactos, uno duplicado por correo de un contacto del seed.
@@ -346,5 +373,61 @@ describe.skipIf(!hasDb)("I1 import_contacts: lote idempotente bajo RLS", () => {
       p_rows: rows,
     });
     expect(error).not.toBeNull();
+  });
+
+  it("9. el owner de otro workspace no importa en WS ni ve sus lotes", async () => {
+    const outsider = await newUser("otro");
+    const ws = randomUUID();
+    expect((await admin.from("workspace").insert({ id: ws, name: "I1 otro", created_by: outsider })).error).toBeNull();
+    createdWorkspaces.push(ws);
+    await addMembership(ws, outsider, "owner", "active");
+
+    const before = await counts();
+    const { data, error } = await importAs(outsider, [row(`${tag} Intrusa`, { company: `${tag} Intrusa SA` })]);
+    expect(error?.code).toBe("42501");
+    expect(data).toBeNull();
+    expect(await counts()).toEqual(before);
+
+    const seen = await asUser(outsider).from("import_batch").select("id").eq("workspace_id", WS);
+    expect(seen.error).toBeNull();
+    expect(seen.data).toEqual([]);
+  });
+
+  it("10. un miembro revocado no importa ni ve los lotes", async () => {
+    const member = await newUser("revocado");
+    const mid = await addMembership(WS, member, "employee", "active");
+    const db = asUser(member);
+    expect((await db.from("import_batch").select("id").in("id", batchIds)).data?.length).toBeGreaterThan(0);
+
+    expect((await admin.from("membership").update({ status: "revoked" }).eq("id", mid)).error).toBeNull();
+    const before = await counts();
+    const { data, error } = await importAs(member, [row(`${tag} Revocado`)]);
+    expect(error?.code).toBe("42501");
+    expect(data).toBeNull();
+    expect(await counts()).toEqual(before);
+
+    const seen = await db.from("import_batch").select("id").eq("workspace_id", WS);
+    expect(seen.error).toBeNull();
+    expect(seen.data).toEqual([]);
+  });
+
+  it("11. un agente en nombre del owner no importa y no se crea nada", async () => {
+    const agent = asUser(USER.owner, { agent_grant_id: OWNER_AGENT_GRANT });
+    const rows = [row(`${tag} Agente`, { company: `${tag} Agente SA` })];
+    const before = await counts();
+    const { data, error } = await agent.rpc("import_contacts", {
+      p_workspace: WS,
+      p_batch_key: await batchKey(rows),
+      p_rows: rows,
+    });
+    expect(error).not.toBeNull();
+    expect(data).toBeNull();
+    expect(await counts()).toEqual(before);
+
+    const forged = await agent
+      .from("import_batch")
+      .insert({ workspace_id: WS, batch_key: await batchKey(rows), row_count: 1, created_count: 0, created_by: USER.owner });
+    expect(forged.error).not.toBeNull();
+    expect(await counts()).toEqual(before);
   });
 });
