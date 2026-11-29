@@ -179,9 +179,17 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
             <Button type="submit">Crear contacto</Button> <Link href={href("contactos")}>Cancelar</Link>
           </form>
         ) : (
-          <p>
-            <Link className="button-link mb-4" href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>
-          </p>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Link className="button-link" href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>
+            {perms.canCreateCompany && (
+              <Link
+                className="inline-flex min-h-10 items-center rounded-control border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted"
+                href="/espacio/personas/importar"
+              >
+                Importar CSV
+              </Link>
+            )}
+          </div>
         ))}
 
       <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay contactos." />
