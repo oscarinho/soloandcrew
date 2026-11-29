@@ -67,9 +67,9 @@ export function UploadForm({ workspaceId }: { workspaceId: string }) {
   }
 
   return (
-    <form onSubmit={upload} style={{ margin: "1.5rem 0" }}>
+    <form onSubmit={upload} className="my-6">
       <label htmlFor="media-files">Imágenes, videos o audios (hasta 50 MiB por archivo)</label>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.5rem" }}>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <input id="media-files" ref={input} type="file" accept={MEDIA_MIMES.join(",")} multiple disabled={uploading} required />
         <button type="submit" disabled={uploading}>{uploading ? "Subiendo…" : "Subir archivos"}</button>
       </div>

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { captureChecklist } from "@/lib/identidad/checklist";
 import { getIdentityContext } from "@/lib/identidad/context";
@@ -25,7 +26,7 @@ export default async function IdentityPage() {
   const context = await getIdentityContext();
   const back = <Link href="/espacio">← Mi espacio</Link>;
   if (!context) {
-    return <>{back}<h1>Bóveda de identidad</h1><p>Esta sección es solo para la persona dueña</p></>;
+    return <>{back}<PageHeader title="Bóveda de identidad" /><p>Esta sección es solo para la persona dueña</p></>;
   }
 
   const { supabase, workspaceId, ownerId } = context;
@@ -45,9 +46,9 @@ export default async function IdentityPage() {
   }
 
   return (
-    <>
+    <div className="legacy-page">
       {back}
-      <h1>Bóveda de identidad</h1>
+      <PageHeader title="Bóveda de identidad" />
       <p>Solo tú ves esto. Ni tu equipo ni los agentes de IA pueden verlo. Sube solo material tuyo.</p>
       <details>
         <summary>Recomendaciones de captura</summary>
@@ -56,7 +57,7 @@ export default async function IdentityPage() {
       {sections.map(({ kind, title }) => {
         const matches = items.filter((item) => item.kind === kind);
         return (
-          <section key={kind}>
+          <section key={kind} className="space-y-2 rounded-card border border-border bg-card p-5 shadow-card">
             <h2>{title} ({matches.length})</h2>
             <IdentityUpload kind={kind} workspaceId={workspaceId} ownerId={ownerId} />
             {matches.length > 0 && (
@@ -67,7 +68,7 @@ export default async function IdentityPage() {
           </section>
         );
       })}
-      <section>
+      <section className="space-y-3 rounded-card border border-border bg-card p-5 shadow-card">
         <h2>Consentimientos</h2>
         <ul>{purposes.map((details) => {
           const decision = consents.data.find((entry) => entry.purpose === details.purpose);
@@ -79,6 +80,6 @@ export default async function IdentityPage() {
           />;
         })}</ul>
       </section>
-    </>
+    </div>
   );
 }

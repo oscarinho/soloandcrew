@@ -118,9 +118,9 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
   }
 
   return (
-    <article style={{ maxWidth: "60rem", margin: "1rem 0" }}>
+    <article className="my-4 max-w-5xl space-y-3">
       {editable ? (
-        <label style={{ display: "grid", gap: "0.3rem" }}>Título
+        <label className="grid gap-1.5 text-sm font-medium">Título
           <input value={title} placeholder="Sin título" maxLength={200} onChange={(event) => {
             setTitle(event.target.value);
             setRevision((value) => value + 1);
@@ -133,7 +133,7 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
       {editable && (
         <>
           <form key={`${document.icon}/${JSON.stringify(document.tags)}`} onSubmit={saveInfo}
-            style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: "0.75rem 0" }}>
+            className="my-3 flex flex-wrap items-end gap-2">
             <label>Icono{" "}
               <select name="icon" defaultValue={document.icon ?? ""} disabled={pending}>
                 <option value="">Sin icono</option>
@@ -156,9 +156,9 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
         </>
       )}
       {!editable && document.tags.length > 0 && <p>{document.tags.join(" · ")}</p>}
-      <details style={{ marginBottom: "1rem" }}>
+      <details className="mb-4">
         <summary>Menú del documento</summary>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={copyMarkdown}>Copiar como Markdown</button>
           <button type="button" onClick={downloadMarkdown}>Descargar .md</button>
           {editable && (
@@ -177,7 +177,7 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
         {editable && <NewDocument parentId={id} disabled={hasDraft} />}
       </details>
       {message && <p role="status">{message}</p>}
-      <div style={{ border: "1px solid #ddd", padding: "0.5rem 0", minHeight: "12rem" }}>
+      <div className="canvas-boundary isolate min-h-48 rounded-card border border-border bg-card py-2">
         <BlockNoteView editor={editor} editable={editable} theme="light"
           onChange={editable ? () => setRevision((value) => value + 1) : undefined} />
       </div>

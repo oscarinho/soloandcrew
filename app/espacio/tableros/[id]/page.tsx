@@ -25,15 +25,17 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
   if (!board.data) notFound();
 
   return (
-    <>
-      <nav style={{ display: "flex", gap: "1rem" }} aria-label="Tableros">
+    <div className="legacy-page">
+      <nav className="flex flex-wrap gap-4 text-sm" aria-label="Tableros">
         <Link href="/espacio">← Mi espacio</Link>
         <Link href={moduleLink.href}>Todos los tableros</Link>
       </nav>
       <h1>{board.data.name}</h1>
       {board.data.description && <p>{board.data.description}</p>}
-      <Kanban boardId={id} archived={board.data.archived_at !== null} columns={lists.data} cards={cards.data}
-        manage={manage} editCards={editCards} today={dateFormat.format(new Date())} />
-    </>
+      <div className="canvas-boundary min-w-0 rounded-card border border-border bg-card p-4 shadow-card">
+        <Kanban boardId={id} archived={board.data.archived_at !== null} columns={lists.data} cards={cards.data}
+          manage={manage} editCards={editCards} today={dateFormat.format(new Date())} />
+      </div>
+    </div>
   );
 }

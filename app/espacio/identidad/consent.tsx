@@ -24,7 +24,7 @@ export function IdentityConsent({ purpose, title, description, granted, date }: 
   }
 
   return (
-    <li style={{ marginBottom: "1rem" }}>
+    <li className="mb-4">
       <button type="button" role="switch" aria-checked={granted} aria-label={title} disabled={pending} onClick={toggle}>
         {title} · {granted ? "Activado" : "Apagado"}
       </button>

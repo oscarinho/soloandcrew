@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,15 +12,13 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { saveProfile, saveWorkspaceName } from "./actions";
 
-const box = { border: "1px solid #ddd", borderRadius: 8, padding: "1rem", marginBottom: "1rem", maxWidth: 520 };
-const field = { display: "grid", gap: "0.25rem", marginBottom: "0.75rem" };
 
 type SearchParams = Promise<{ ok?: string; error?: string }>;
 
 export default function AjustesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section>
-      <h1>Ajustes</h1>
+      <PageHeader title="Ajustes" />
       <p>
         <Link href="/espacio/ajustes/conexiones">Conexiones con agentes (MCP)</Link>
       </p>
@@ -58,18 +57,18 @@ async function Ajustes({ searchParams }: { searchParams: SearchParams }) {
       {ok === "perfil" && <p role="status">Perfil guardado.</p>}
       {ok === "espacio" && <p role="status">Nombre del espacio guardado.</p>}
       {error && (
-        <p role="alert" style={{ color: "#b00" }}>
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}
 
-      <form action={saveProfile} style={box}>
+      <form action={saveProfile} className="form-card">
         <h2>Tu perfil</h2>
-        <label style={field}>
+        <label className="field-stack">
           Nombre visible
           <input name="display_name" defaultValue={displayName} required maxLength={DISPLAY_NAME_MAX} />
         </label>
-        <label style={field}>
+        <label className="field-stack">
           Zona horaria
           <select name="timezone" defaultValue={timezone}>
             {supportedTimezones().map((tz) => (
@@ -83,10 +82,10 @@ async function Ajustes({ searchParams }: { searchParams: SearchParams }) {
       </form>
 
       {isOwner && workspace && (
-        <form action={saveWorkspaceName} style={box}>
+        <form action={saveWorkspaceName} className="form-card">
           <h2>Tu espacio</h2>
           <input type="hidden" name="workspace_id" value={workspace.id} />
-          <label style={field}>
+          <label className="field-stack">
             Nombre del espacio
             <input name="workspace_name" defaultValue={workspace.name} required maxLength={WORKSPACE_NAME_MAX} />
           </label>

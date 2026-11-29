@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { documentContext, visibleDocuments } from "@/lib/documentos/context";
 import { normalizeDocumentSearch } from "@/lib/documentos/search";
@@ -10,7 +11,7 @@ type Tree = ReturnType<typeof buildDocumentTree<Awaited<ReturnType<typeof visibl
 
 function DocumentTree({ nodes }: { nodes: Tree }) {
   return (
-    <ul style={{ paddingInlineStart: "1.2rem" }}>
+    <ul className="list-disc ps-5">
       {nodes.map((node) => (
         <li key={node.id}>
           <Link href={`${moduleLink.href}/${node.id}`}>{node.icon && `${node.icon} `}{documentTitle(node.title)}</Link>
@@ -34,19 +35,19 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     .filter((row) => !tag || row.tags.includes(tag)) : null;
 
   return (
-    <>
+    <div className="legacy-page">
       <Link href="/espacio">← Mi espacio</Link>
-      <h1>Documentos</h1>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "2rem" }}>
-        <aside style={{ minWidth: "16rem", maxWidth: "23rem", overflowWrap: "anywhere" }}>
+      <PageHeader title="Documentos" />
+      <div className="flex flex-wrap gap-6">
+        <aside className="w-full max-w-sm space-y-3 rounded-card border border-border bg-card p-4 wrap-anywhere shadow-card sm:w-64">
           <h2>Árbol de documentos</h2>
           {context.manage && <NewDocument parentId={null} />}
           {documents.length > 0 ? <DocumentTree nodes={buildDocumentTree(documents)} /> : <p>No hay documentos disponibles.</p>}
         </aside>
-        <section aria-label="Buscar documentos" style={{ flex: "1 1 20rem" }}>
-          <form action={moduleLink.href} style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "end" }}>
-            <label style={{ display: "grid" }}>Buscar <input type="search" name="q" defaultValue={query} maxLength={250} /></label>
-            <label style={{ display: "grid" }}>Etiqueta
+        <section aria-label="Buscar documentos" className="min-w-0 flex-[1_1_20rem] space-y-4">
+          <form action={moduleLink.href} className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-card p-4">
+            <label className="grid gap-1.5 text-sm font-medium">Buscar <input type="search" name="q" defaultValue={query} maxLength={250} /></label>
+            <label className="grid gap-1.5 text-sm font-medium">Etiqueta
               <select name="etiqueta" defaultValue={tag}>
                 <option value="">Todas</option>
                 {tag && !tags.includes(tag) && <option value={tag}>{tag}</option>}
@@ -64,6 +65,6 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }

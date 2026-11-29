@@ -1,3 +1,10 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -6,7 +13,6 @@ import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { memberOptions, opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRow } from "@/lib/tasks/queries";
 import { parseTaskStatus, TASK_STATUS_LABEL, TASK_STATUSES } from "@/lib/tasks/validation";
-import { box } from "../personas/ui";
 import { createTask, updateTask } from "./actions";
 import { StatusForm, TaskFields, TaskFlash, TaskMeta } from "./ui";
 
@@ -26,7 +32,7 @@ type Props = { searchParams: Promise<Params> };
 export default function TareasPage(props: Props) {
   return (
     <section>
-      <h1>Tareas</h1>
+      <PageHeader title="Tareas" />
       <Suspense fallback={<p>Cargando…</p>}>
         <Tareas {...props} />
       </Suspense>
@@ -93,7 +99,7 @@ async function Tareas({ searchParams }: Props) {
     <>
       <TaskFlash ok={sp.ok} error={sp.error} />
 
-      <nav style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+      <Tabs aria-label="Filtros de tareas" className="mb-4">
         <span>
           Vista: {vista === "lista" ? <strong>Lista</strong> : <Link href={href({ estado })}>Lista</Link>} ·{" "}
           {vista === "tablero" ? <strong>Tablero</strong> : <Link href={href({ vista: "tablero" })}>Tablero</Link>}
@@ -113,11 +119,11 @@ async function Tareas({ searchParams }: Props) {
             ))}
           </span>
         )}
-      </nav>
+      </Tabs>
 
       {perms.canWrite &&
         (creating ? (
-          <form action={createTask} style={box}>
+          <form action={createTask} className="form-card">
             <h2>{contactId || opportunityId ? "Nuevo seguimiento" : "Nueva tarea"}</h2>
             {(contactId || opportunityId) && (
               <p>
@@ -131,36 +137,41 @@ async function Tareas({ searchParams }: Props) {
             {contactId && <input type="hidden" name="contact_id" value={contactId} />}
             {opportunityId && <input type="hidden" name="opportunity_id" value={opportunityId} />}
             <TaskFields members={members} />
-            <button type="submit">Crear</button> <Link href={current}>Cancelar</Link>
+            <Button type="submit">Crear</Button> <Link href={current}>Cancelar</Link>
           </form>
         ) : (
           <p>
-            <Link href={href({ estado, vista: tablero, nuevo: "1" })}>+ Nueva tarea</Link>
+            <Link className="button-link mb-4" href={href({ estado, vista: tablero, nuevo: "1" })}>+ Nueva tarea</Link>
           </p>
         ))}
 
       {editing && (
-        <form action={updateTask} style={box}>
+        <form action={updateTask} className="form-card">
           <h2>Editar tarea</h2>
           <input type="hidden" name="id" value={editing.id} />
           <input type="hidden" name="back" value={current} />
           <TaskFields members={members} values={editing} />
-          <button type="submit">Guardar</button> <Link href={current}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={current}>Cancelar</Link>
         </form>
       )}
 
-      {error && <p role="alert">No se pudieron cargar las tareas.</p>}
-      {!error && tasks.length === 0 && <p>No hay tareas.</p>}
+      {error && <ErrorState />}
+      {!error && tasks.length === 0 && <Card><EmptyState title="No hay tareas." /></Card>}
       {tasks.length >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} tareas.</p>}
 
       {vista === "lista" ? (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card shadow-card empty:hidden">
           {tasks.map((t) => (
-            <li key={t.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
-              <strong>{t.title}</strong> · {TASK_STATUS_LABEL[t.status]}
-              <TaskMeta task={t} linkLabel={linkLabel(t)} />
+            <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="wrap-anywhere">{t.title}</strong>
+                  <Badge>{TASK_STATUS_LABEL[t.status]}</Badge>
+                </div>
+                <div className="mt-0.5 text-sm text-muted-foreground"><TaskMeta task={t} linkLabel={linkLabel(t)} /></div>
+              </div>
               {perms.canWrite && (
-                <div style={{ marginTop: "0.25rem" }}>
+                <div className="flex flex-wrap items-center gap-3">
                   <StatusForm task={t} back={current} /> <Link href={href({ estado, editar: t.id })}>Editar</Link>
                 </div>
               )}
@@ -169,33 +180,26 @@ async function Tareas({ searchParams }: Props) {
         </ul>
       ) : (
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: `repeat(${TASK_STATUSES.length}, minmax(200px, 1fr))`,
-            gap: "0.75rem",
-            overflowX: "auto",
-          }}
+          className="task-scroll"
         >
           {TASK_STATUSES.map((s) => {
             const items = tasks.filter((t) => t.status === s);
             return (
-              <div key={s} style={{ background: "#f7f7f7", borderRadius: 8, padding: "0.5rem" }}>
-                <h2 style={{ fontSize: "1rem" }}>
+              <div key={s} className="grid content-start gap-2 rounded-card bg-muted p-3">
+                <h2 className="text-sm">
                   {TASK_STATUS_LABEL[s]} ({items.length})
                 </h2>
                 {items.map((t) => (
-                  <article key={t.id} style={{ ...box, background: "#fff", padding: "0.5rem", marginBottom: "0.5rem" }}>
+                  <Card key={t.id} className="space-y-1 p-3 text-sm">
                     <strong>{t.title}</strong>
-                    <div>
-                      <TaskMeta task={t} linkLabel={linkLabel(t)} />
-                    </div>
+                    <div className="text-sm text-muted-foreground"><TaskMeta task={t} linkLabel={linkLabel(t)} /></div>
                     {perms.canWrite && (
-                      <div style={{ marginTop: "0.25rem" }}>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         <StatusForm task={t} back={current} />{" "}
                         <Link href={href({ vista: "tablero", editar: t.id })}>Editar</Link>
                       </div>
                     )}
-                  </article>
+                  </Card>
                 ))}
               </div>
             );

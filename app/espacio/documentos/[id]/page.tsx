@@ -21,8 +21,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const children = nodes.filter((node) => node.parent_id === id && !node.archived_at);
 
   return (
-    <>
-      <nav aria-label="Ruta del documento" style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+    <div className="legacy-page">
+      <nav aria-label="Ruta del documento" className="flex flex-wrap gap-3 text-sm">
         <Link href="/espacio">← Mi espacio</Link>
         <Link href={moduleLink.href}>Documentos</Link>
         {trail.slice(0, -1).map((parent) => (
@@ -39,6 +39,6 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           ))}</ul>
         </section>
       )}
-    </>
+    </div>
   );
 }

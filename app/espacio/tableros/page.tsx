@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { moduleLink } from "@/lib/modules/tableros";
 import { boardContext } from "@/lib/tableros/context";
@@ -13,9 +14,9 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
   if (error) throw new Error("No se pudieron consultar los tableros.");
 
   return (
-    <>
+    <div className="legacy-page">
       <Link href="/espacio">← Mi espacio</Link>
-      <h1>Tableros</h1>
+      <PageHeader title="Tableros" />
       {context.manage && <NewBoard />}
       <p>
         <Link href={showArchived ? moduleLink.href : `${moduleLink.href}?archivados=1`}>
@@ -23,14 +24,14 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
         </Link>
       </p>
       {data.length === 0 ? <p>No hay tableros disponibles.</p> : (
-        <ul>{data.map((board) => (
-          <li key={board.id}>
+        <ul className="grid gap-3 sm:grid-cols-2">{data.map((board) => (
+          <li key={board.id} className="rounded-card border border-border bg-card p-4 shadow-card">
             <Link href={`${moduleLink.href}/${board.id}`}>{board.name}</Link>
             {board.archived_at && " · Archivado"}
             {board.description && <p>{board.description}</p>}
           </li>
         ))}</ul>
       )}
-    </>
+    </div>
   );
 }
