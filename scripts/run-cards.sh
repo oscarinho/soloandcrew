@@ -11,6 +11,9 @@
 # Parar:   touch .agent-logs/STOP      Reanudar: volver a lanzar (cada tarjeta recuerda su etapa)
 # Límite de uso de Claude: el script espera LIMIT_WAIT_MIN minutos y reintenta la misma sesión,
 #          hasta LIMIT_RETRIES veces; si se agota, para y al relanzar retoma donde quedó.
+#          Reconoce también «You've hit your limit», «5-hour limit reached ∙ resets 8pm», etc., aunque
+#          claude salga con código 0. Si la implementación no deja commits, espera y reintenta
+#          NOCOMMIT_RETRIES veces (por si fue un corte de cupo con otro texto). Texto propio: LIMIT_PATTERN_EXTRA.
 # Migraciones: el agente nunca las aplica a la nube; el resumen final te da el comando.
 # Salida:  .agent-logs/TAREAS-OSCAR.md (lo único que tienes que hacer tú), un log por sesión y un resumen al final.
 # Compatible con bash 3.2 (macOS).
@@ -21,7 +24,7 @@ if [ -z "${RUN_CARDS_COPY:-}" ]; then
   mkdir -p .agent-logs
   cp "$0" .agent-logs/run-cards.running.sh && RUN_CARDS_COPY=1 exec bash .agent-logs/run-cards.running.sh "$@"
 fi
-CARDS="${CARDS:-W1 E2 O7}"
+CARDS="${CARDS:-O7 S1 T1 F1 N5 G2 C5 Z2}"
 REVIEW_ROUNDS="${REVIEW_ROUNDS:-1}"   # rondas revisión -> corrección por tarjeta
 FIX_ATTEMPTS="${FIX_ATTEMPTS:-2}"     # correcciones si falla la verificación local
 CI_ATTEMPTS="${CI_ATTEMPTS:-3}"       # correcciones si CI queda en rojo
@@ -29,6 +32,8 @@ MAX_TURNS="${MAX_TURNS:-150}"         # turnos máximos por sesión
 CHECKS_WAIT="${CHECKS_WAIT:-180}"     # segundos esperando a que CI registre checks tras el push
 LIMIT_WAIT_MIN="${LIMIT_WAIT_MIN:-30}" # espera tras tocar el límite de uso de Claude
 LIMIT_RETRIES="${LIMIT_RETRIES:-12}"  # reintentos tras el límite (12 x 30 min = 6 h)
+NOCOMMIT_RETRIES="${NOCOMMIT_RETRIES:-2}" # reintentos si la implementación no deja commits (espera LIMIT_WAIT_MIN)
+LIMIT_PATTERN_EXTRA="${LIMIT_PATTERN_EXTRA:-}" # regex extra (grep -E) para mensajes de cupo nuevos
 DRY_RUN="${DRY_RUN:-0}"
 LOGS=".agent-logs"
 [ "$DRY_RUN" = 1 ] && LOGS=".agent-logs/ensayo"   # el ensayo no deja estado que afecte a la corrida real
@@ -48,10 +53,15 @@ branch_of() { case "$1" in
   K1) echo card/K1-calendario;; E1) echo card/E1-piezas-de-contenido;; P1) echo card/P1-paginas;;
   I1) echo card/I1-importar-contactos-csv;;
   W1) echo card/W1-pizarra;; E2) echo card/E2-editor-de-diseno;;
-  O7) echo card/O7-integracion-modulos;; *) echo "";; esac; }
+  O7) echo card/O7-integracion-modulos;;
+  S1) echo card/S1-endurecimiento-seguridad;;
+  T1) echo card/T1-pruebas-e2e;; F1) echo card/F1-arreglos-e2e;; N5) echo card/N5-equipo-invitaciones;;
+  G2) echo card/G2-proveedores-anthropic-google;; C5) echo card/C5-contenido-con-ia;;
+  Z2) echo card/Z2-tablero-y-tareas;; M2) echo card/M2-mcp-propuestas;; *) echo "";; esac; }
 dep_of() { case "$1" in
   C1) echo U1;; C2) echo C1;; C3b) echo C2;; C4) echo C3b;; M1a) echo C3b;; M1b) echo M1a;;
-  B1a) echo M1a;; B1b) echo B1a;; K1) echo C3b;; E1) echo K1;; P1) echo C1;; I1) echo C2;; E2) echo W1;; O7) echo E2;; *) echo "";; esac; }
+  B1a) echo M1a;; B1b) echo B1a;; K1) echo C3b;; E1) echo K1;; P1) echo C1;; I1) echo C2;; E2) echo W1;; O7) echo E2;;
+  F1) echo T1;; N5) echo F1;; G2) echo O7;; C5) echo G2;; Z2) echo O7;; M2) echo F1;; *) echo "";; esac; }
 title_of() { case "$1" in
   U1) echo "[U1] Portada, navegación del espacio y perfil editable";;
   C1) echo "[C1] CRM: esquema, RLS y pruebas";; C2) echo "[C2] CRM: pantallas de Personas";;
@@ -63,6 +73,13 @@ title_of() { case "$1" in
   W1) echo "[W1] Pizarra infinita con Excalidraw";;
   E2) echo "[E2] Editor de diseño con Konva";;
   O7) echo "[O7] Integración de módulos en la navegación";;
+  S1) echo "[S1] Endurecimiento de seguridad";;
+  T1) echo "[T1] Pruebas E2E";; F1) echo "[F1] Arreglos de los fallos E2E";;
+  N5) echo "[N5] Equipo: invitaciones, roles y accesos";;
+  G2) echo "[G2] Generación de texto con Anthropic y Google";;
+  C5) echo "[C5] Borrador con IA desde Contenido";;
+  Z2) echo "[Z2] Tarjetas del tablero enlazadas con Tareas";;
+  M2) echo "[M2] MCP: proponer tareas desde Grok Bot o Claude";;
   *) echo "[$1]";; esac; }
 spec_of() { echo "docs/specs/$1-*.md"; }
 impl_model_of() { echo "${IMPL_MODEL:-sonnet}"; }
@@ -85,7 +102,8 @@ SETTINGS_JSON=$(cat <<'JSON'
 "Bash(gh repo *)","Bash(gh secret *)","Bash(gh variable *)","Bash(gh api *)","Bash(gh auth *)","Bash(gh workflow *)","Bash(gh release *)",
 "Bash(supabase link *)","Bash(supabase login *)","Bash(supabase db push *)","Bash(npx supabase link *)","Bash(npx supabase db push *)",
 "Bash(vercel *)","Bash(sudo *)","Bash(rm -rf *)","Bash(curl *)","Bash(wget *)",
-"Read(./.env)","Read(./.env.local)","Read(./.env.*.local)","Read(~/.ssh/**)","Read(~/.aws/**)","Read(~/.config/gh/**)"]}}
+"Read(./.env)","Read(./.env.local)","Read(./.env.*.local)","Read(~/.ssh/**)","Read(~/.aws/**)","Read(~/.config/gh/**)",
+"Read(~/.supabase/**)","Read(~/.config/supabase/**)","Bash(supabase logout*)","Bash(npx supabase logout*)","Bash(supabase projects *)","Bash(npx supabase projects *)","Bash(supabase secrets *)","Bash(npx supabase secrets *)"]}}
 JSON
 )
 
@@ -114,6 +132,16 @@ render() { # plantilla tarjeta rama base [kind] [info]
 
 QUOTA_HIT=0
 LIMIT_HITS=0
+# Mensajes de cupo agotado. ESTRICTO se usa aunque claude salga con 0 (solo en las últimas líneas);
+# AMPLIO solo si sale con error.
+LIMIT_RE_STRICT="Claude AI usage limit|usage limit reached|hit your (usage |session |weekly )?limit|limit reached.{0,12}reset|limit will reset|out of (extra )?usage|(5-hour|session|weekly|opus) limit|credit balance is too low"
+LIMIT_RE_LOOSE="$LIMIT_RE_STRICT|usage limit|rate limit|limit reached|quota|credit balance|too many requests|overloaded"
+if [ -n "$LIMIT_PATTERN_EXTRA" ]; then LIMIT_RE_STRICT="$LIMIT_RE_STRICT|$LIMIT_PATTERN_EXTRA"; LIMIT_RE_LOOSE="$LIMIT_RE_LOOSE|$LIMIT_PATTERN_EXTRA"; fi
+is_limit_log() { # log rc -> 0 si el log parece un corte por cupo de Claude
+  [ -s "$1" ] || return 1
+  if [ "$2" -ne 0 ]; then tail -n 40 "$1" | grep -qiE "$LIMIT_RE_LOOSE"
+  else tail -n 5 "$1" | grep -qiE "$LIMIT_RE_STRICT"; fi
+}
 claude_session() { # modelo nombre log   (prompt por stdin; sin tubería, para que QUOTA_HIT y LIMIT_HITS no se pierdan en un subshell)
   local prompt rc tries=0
   prompt="$(cat)"
@@ -122,8 +150,8 @@ claude_session() { # modelo nombre log   (prompt por stdin; sin tubería, para q
     claude -p "$prompt" --model "$1" --permission-mode acceptEdits --max-turns "$MAX_TURNS" \
       --name "$2" --settings "$SETTINGS_JSON" >"$3" 2>&1
     rc=$?
-    [ $rc -eq 0 ] && return 0
-    grep -qiE 'usage limit|rate limit|limit reached|limit will reset|quota|credit balance' "$3" || return $rc
+    is_limit_log "$3" "$rc" || return $rc
+    [ $rc -eq 0 ] && rc=75   # salió con 0 pero era un corte de cupo
     LIMIT_HITS=$((LIMIT_HITS + 1)); tries=$((tries + 1))
     if [ "$tries" -gt "$LIMIT_RETRIES" ] || [ -e "$LOGS/STOP" ]; then QUOTA_HIT=1; return $rc; fi
     say "  límite de uso de Claude ($(date '+%H:%M')): espero $LIMIT_WAIT_MIN min y reintento ($tries/$LIMIT_RETRIES)"
@@ -225,9 +253,20 @@ run_card() {
   # 1) implementar
   if ! stage_ge "$card" impl; then
     say "  1/5 implementando"
-    claude_session "$(impl_model_of "$card")" "$card-impl" "$LOGS/$card.impl.log" < <(render "$PROMPTS/impl.md" "$card" "$br" "$base")
-    [ "$QUOTA_HIT" = 1 ] && return 2
-    if [ "$DRY_RUN" != 1 ] && [ "$(count_ahead "$base")" -eq 0 ]; then blocked "$card" "la implementación no dejó commits"; return 1; fi
+    n=0
+    while :; do
+      claude_session "$(impl_model_of "$card")" "$card-impl" "$LOGS/$card.impl.log" < <(render "$PROMPTS/impl.md" "$card" "$br" "$base")
+      [ "$QUOTA_HIT" = 1 ] && return 2
+      [ "$DRY_RUN" = 1 ] && break
+      [ "$(count_ahead "$base")" -gt 0 ] && break
+      n=$((n + 1))
+      if [ "$n" -gt "$NOCOMMIT_RETRIES" ] || [ -e "$LOGS/STOP" ]; then
+        blocked "$card" "la implementación no dejó commits (fin del log: $(tail -n 3 "$LOGS/$card.impl.log" 2>/dev/null | tr '\n' ' ' | cut -c1-200))"; return 1
+      fi
+      cp "$LOGS/$card.impl.log" "$LOGS/$card.impl-nocommit-$n.log" 2>/dev/null || true
+      say "  la implementación no dejó commits ($(date '+%H:%M')): puede ser falta de cupo; espero $LIMIT_WAIT_MIN min y reintento ($n/$NOCOMMIT_RETRIES)"
+      sleep $((LIMIT_WAIT_MIN * 60))
+    done
     set_stage "$card" impl
   fi
 
