@@ -585,6 +585,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"page": {
+                  Row: {
+                    "archived_at": string | null,"body_md": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"tags": string[],"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"body_md"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"tags"?: string[],"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"body_md"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"tags"?: string[],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "page_workspace_id_company_id_fkey"
+      columns: ["workspace_id","company_id"]
+isOneToOne: false
+      referencedRelation: "company"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "page_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profile": {
                   Row: {
                     "created_at": string,"display_name": string,"timezone": string,"updated_at": string,"user_id": string
