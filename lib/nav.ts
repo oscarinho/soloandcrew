@@ -12,6 +12,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { href: "/espacio/marca", label: "Marca", ready: true },
   { href: "/espacio/paginas", label: "Páginas", ready: true },
   { href: "/espacio/pizarra", label: "Pizarra", ready: true },
+  { href: "/espacio/editor", label: "Editor", ready: true },
   { href: "/aprobaciones", label: "Aprobaciones", ready: true },
   { href: "/espacio/ajustes", label: "Ajustes", ready: true },
 ];
