@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -9,10 +10,10 @@ import { ImportWizard } from "./ui";
 export default function ImportarPage() {
   return (
     <section>
-      <p>
-        <Link href="/espacio/personas">« Personas</Link>
-      </p>
-      <h1>Importar contactos</h1>
+      <PageHeader
+        title="Importar contactos"
+        actions={<Link href="/espacio/personas">« Personas</Link>}
+      />
       <Suspense fallback={<p>Cargando…</p>}>
         <Importar />
       </Suspense>

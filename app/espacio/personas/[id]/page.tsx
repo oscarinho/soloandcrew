@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -10,7 +11,7 @@ import { TASK_COLUMNS, type TaskRow } from "@/lib/tasks/queries";
 import { TASK_STATUS_LABEL } from "@/lib/tasks/validation";
 import { DoneButton, TaskMeta } from "../../tareas/ui";
 import { logInteraction, updateContact } from "../actions";
-import { box, ContactFields, field, Flash } from "../ui";
+import { ContactFields, Flash } from "../ui";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -111,19 +112,19 @@ async function Contacto({ params, searchParams }: Props) {
   const openTasks = tasks.filter((t) => t.status !== "hecho");
 
   return (
-    <>
+    <div className="legacy-page">
       <h1>{contact.full_name}</h1>
       <Flash ok={sp.ok} error={sp.error} />
 
       {editing ? (
-        <form action={updateContact} style={box}>
+        <form action={updateContact} className="form-card">
           <h2>Editar contacto</h2>
           <input type="hidden" name="id" value={contact.id} />
           <ContactFields companies={companies} values={contact} />
-          <button type="submit">Guardar</button> <Link href={`/espacio/personas/${contact.id}`}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={`/espacio/personas/${contact.id}`}>Cancelar</Link>
         </form>
       ) : (
-        <div style={box}>
+        <div className="form-card">
           <p>Correo: {contact.email ?? "—"}</p>
           <p>Teléfono: {contact.phone ?? "—"}</p>
           <p>Fuente: {contact.source ?? "—"}</p>
@@ -131,7 +132,7 @@ async function Contacto({ params, searchParams }: Props) {
             Empresa: {company ? company.name : "—"}
             {company?.website && <> · {company.website}</>}
           </p>
-          {contact.notes && <p style={{ whiteSpace: "pre-wrap" }}>{contact.notes}</p>}
+          {contact.notes && <p className="whitespace-pre-wrap">{contact.notes}</p>}
           {perms.canWrite && <Link href={`/espacio/personas/${contact.id}?editar=1`}>Editar</Link>}
         </div>
       )}
@@ -167,9 +168,9 @@ async function Contacto({ params, searchParams }: Props) {
       {tasks.length === 0 ? (
         <p>Sin seguimientos.</p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul className="divide-y divide-border rounded-card border border-border bg-card shadow-card">
           {tasks.map((t) => (
-            <li key={t.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
+            <li key={t.id} className="px-4 py-3">
               {perms.canWrite && t.status !== "hecho" && <DoneButton id={t.id} back={`/espacio/personas/${contact.id}`} />}{" "}
               <strong>{t.title}</strong> · {TASK_STATUS_LABEL[t.status]}
               <TaskMeta task={{ ...t, contact_id: null, opportunity_id: null }} />
@@ -181,19 +182,19 @@ async function Contacto({ params, searchParams }: Props) {
       <h2 id="conversaciones">Conversaciones</h2>
       {perms.canWrite &&
         (registering ? (
-          <form action={logInteraction} style={box}>
+          <form action={logInteraction} className="form-card">
             <h3>Registrar conversación</h3>
             <input type="hidden" name="contact_id" value={contact.id} />
             {sp.from === "hoy" && <input type="hidden" name="from" value="hoy" />}
-            <label style={field}>
+            <label className="field-stack">
               De qué hablaron
               <textarea name="summary" required maxLength={TEXT_MAX} rows={3} />
             </label>
-            <label style={field}>
+            <label className="field-stack">
               Resultado
               <input name="outcome" maxLength={TEXT_MAX} placeholder="Si marcas Perdida, es el motivo" />
             </label>
-            <label style={field}>
+            <label className="field-stack">
               Tipo de evidencia
               <select name="evidence_type" defaultValue="observed">
                 {EVIDENCE_TYPES.map((e) => (
@@ -205,7 +206,7 @@ async function Contacto({ params, searchParams }: Props) {
             </label>
             {opportunities.length > 0 && (
               <>
-                <label style={field}>
+                <label className="field-stack">
                   Oportunidad
                   <select name="opportunity_id" defaultValue="">
                     <option value="">Ninguna</option>
@@ -216,7 +217,7 @@ async function Contacto({ params, searchParams }: Props) {
                     ))}
                   </select>
                 </label>
-                <label style={field}>
+                <label className="field-stack">
                   Nueva etapa
                   <select name="stage" defaultValue="">
                     <option value="">Sin cambio</option>
@@ -230,7 +231,7 @@ async function Contacto({ params, searchParams }: Props) {
               </>
             )}
             {openTasks.length > 0 && (
-              <label style={field}>
+              <label className="field-stack">
                 Cerrar seguimiento
                 <select name="complete_task_id" defaultValue={openTasks[0].id}>
                   <option value="">No cerrar ninguno</option>
@@ -243,15 +244,15 @@ async function Contacto({ params, searchParams }: Props) {
                 </select>
               </label>
             )}
-            <label style={field}>
+            <label className="field-stack">
               Siguiente paso
               <input name="next_title" maxLength={NAME_MAX} placeholder="Ej.: Enviar la propuesta" />
             </label>
-            <label style={field}>
+            <label className="field-stack">
               Fecha del siguiente paso
               <input name="next_due" type="date" />
             </label>
-            <button type="submit">Registrar</button>{" "}
+            <Button type="submit">Registrar</Button>{" "}
             <Link href={sp.from === "hoy" ? "/espacio" : `/espacio/personas/${contact.id}`}>Cancelar</Link>
           </form>
         ) : (
@@ -263,19 +264,19 @@ async function Contacto({ params, searchParams }: Props) {
       {interactions.length === 0 ? (
         <p>Sin conversaciones registradas.</p>
       ) : (
-        <ol style={{ listStyle: "none", padding: 0 }}>
+        <ol className="divide-y divide-border rounded-card border border-border bg-card shadow-card">
           {interactions.map((i) => (
-            <li key={i.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
+            <li key={i.id} className="px-4 py-3">
               <div>
                 <time dateTime={i.occurred_at}>{formatWhen(i.occurred_at, tz)}</time>
                 {i.channel && <> · {i.channel}</>}
               </div>
-              <div style={{ whiteSpace: "pre-wrap" }}>{i.summary}</div>
+              <div className="whitespace-pre-wrap">{i.summary}</div>
               {i.outcome && <div>Resultado: {i.outcome}</div>}
             </li>
           ))}
         </ol>
       )}
-    </>
+    </div>
   );
 }

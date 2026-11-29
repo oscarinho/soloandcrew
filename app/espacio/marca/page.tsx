@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -14,7 +15,6 @@ import {
 } from "@/lib/brand/validation";
 import { currentRole } from "@/lib/crm/queries";
 import { createClient } from "@/lib/supabase/server";
-import { box, field } from "../personas/ui";
 import { approveDraft, createDraft, removeLogo, saveDraft } from "./actions";
 import { LogoUpload } from "./ui";
 
@@ -45,7 +45,7 @@ type Version = {
 export default function MarcaPage(props: Props) {
   return (
     <section>
-      <h1>Marca</h1>
+      <PageHeader title="Marca" />
       <Suspense fallback={<p>Cargando…</p>}>
         <Marca {...props} />
       </Suspense>
@@ -101,7 +101,7 @@ async function Marca({ searchParams }: Props) {
     <>
       {sp.ok && OK[sp.ok] && <p role="status">{OK[sp.ok]}</p>}
       {sp.error && (
-        <p role="alert" style={{ color: "#b00" }}>
+        <p role="alert" className="notice-error">
           {sp.error}
         </p>
       )}
@@ -122,7 +122,7 @@ async function Marca({ searchParams }: Props) {
             </form>
           )}
           {draft && !editing && (
-            <div style={{ ...box, maxWidth: 680 }}>
+            <div className="form-card max-w-2xl">
               <p>
                 Borrador v{draft.version}. <Link href="/espacio/marca?editar=1">Editar borrador</Link>
               </p>
@@ -139,7 +139,7 @@ async function Marca({ searchParams }: Props) {
 
 function ApproveForm({ id }: { id: string }) {
   return (
-    <form action={approveDraft} style={{ marginTop: "1rem" }}>
+    <form action={approveDraft} className="mt-4">
       <input type="hidden" name="id" value={id} />
       <button type="submit">Aprobar versión</button>{" "}
       <small>Aprueba el owner o quien tenga delegada la aprobación de marca.</small>
@@ -150,10 +150,10 @@ function ApproveForm({ id }: { id: string }) {
 function Swatches({ colors }: { colors: BrandColor[] }) {
   if (!colors.length) return <p>Sin colores.</p>;
   return (
-    <ul style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", listStyle: "none", padding: 0 }}>
+    <ul className="flex flex-wrap gap-3">
       {colors.map((c, i) => (
-        <li key={`${c.hex}-${i}`} style={{ textAlign: "center", fontSize: "0.85rem" }}>
-          <div aria-hidden style={{ width: 64, height: 64, borderRadius: 8, border: "1px solid #ddd", background: c.hex }} />
+        <li key={`${c.hex}-${i}`} className="text-center text-sm">
+          <div aria-hidden className="size-16 rounded-control border border-border" style={{ background: c.hex }} />
           <div>{c.name}</div>
           <code>{c.hex}</code>
         </li>
@@ -166,7 +166,7 @@ function Logo({ path, urls }: { path: string; urls: Map<string, string> }) {
   const url = urls.get(path);
   if (!url) return <span>Logo no disponible</span>;
   // eslint-disable-next-line @next/next/no-img-element -- URL firmada temporal de Storage
-  return <img src={url} alt="Logo" style={{ maxWidth: 160, maxHeight: 96, border: "1px solid #eee", padding: 4 }} />;
+  return <img src={url} alt="Logo" className="max-h-24 max-w-40 rounded-control border border-border p-1" />;
 }
 
 function BrandView({ version, urls }: { version: Version; urls: Map<string, string> }) {
@@ -191,8 +191,8 @@ function BrandView({ version, urls }: { version: Version; urls: Map<string, stri
           Titulares: {fonts.heading || "Sistema"} · Texto: {fonts.body || "Sistema"}
         </small>
       </p>
-      <div style={{ ...box, maxWidth: 640 }}>
-        <p style={{ fontFamily: fontStack(fonts.heading), fontSize: "1.6rem", fontWeight: 700, margin: 0 }}>
+      <div className="form-card max-w-2xl">
+        <p className="text-2xl font-bold" style={{ fontFamily: fontStack(fonts.heading) }}>
           Un titular de ejemplo para tu marca
         </p>
         <p style={{ fontFamily: fontStack(fonts.body) }}>
@@ -203,7 +203,7 @@ function BrandView({ version, urls }: { version: Version; urls: Map<string, stri
 
       <h3>Logos</h3>
       {version.logo_paths.length ? (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+        <div className="flex flex-wrap gap-3">
           {version.logo_paths.map((p) => (
             <Logo key={p} path={p} urls={urls} />
           ))}
@@ -240,7 +240,7 @@ function BrandView({ version, urls }: { version: Version; urls: Map<string, stri
 
 function FontSelect({ name, label, value }: { name: string; label: string; value: string }) {
   return (
-    <label style={field}>
+    <label className="field-stack">
       {label}
       <select name={name} defaultValue={value}>
         <option value="">Sistema (por defecto)</option>
@@ -254,23 +254,21 @@ function FontSelect({ name, label, value }: { name: string; label: string; value
   );
 }
 
-const fieldset = { border: "1px solid #eee", borderRadius: 8, marginBottom: "1rem" };
-const row = { display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem" };
 
 function DraftEditor({ draft, urls, workspaceId }: { draft: Version; urls: Map<string, string>; workspaceId: string }) {
   const colors = parseColors(draft.colors);
   const fonts = parseFonts(draft.fonts);
   return (
-    <div style={{ ...box, maxWidth: 680 }}>
+    <div className="form-card max-w-2xl">
       <p>
         Editando borrador v{draft.version}. <Link href="/espacio/marca">Ver sin editar</Link>
       </p>
 
       <form action={saveDraft}>
-        <fieldset style={fieldset}>
+        <fieldset className="mb-4 rounded-control border border-border p-3">
           <legend>Colores</legend>
           {colors.map((c, i) => (
-            <div key={i} style={row}>
+            <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
               <input type="color" name="color_hex" defaultValue={c.hex.toLowerCase()} aria-label={`Color ${i + 1}`} />
               <input
                 name="color_name"
@@ -284,30 +282,30 @@ function DraftEditor({ draft, urls, workspaceId }: { draft: Version; urls: Map<s
               </label>
             </div>
           ))}
-          <div style={row}>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <input type="color" name="color_hex" defaultValue="#000000" aria-label="Nuevo color" />
             <input name="color_name" placeholder="Nombre del nuevo color" maxLength={COLOR_NAME_MAX} aria-label="Nombre del nuevo color" />
           </div>
           <small>Para añadir otro color, guarda y aparecerá una fila nueva.</small>
         </fieldset>
 
-        <fieldset style={fieldset}>
+        <fieldset className="mb-4 rounded-control border border-border p-3">
           <legend>Tipografías</legend>
           <FontSelect name="font_heading" label="Titulares" value={fonts.heading} />
           <FontSelect name="font_body" label="Texto" value={fonts.body} />
         </fieldset>
 
-        <fieldset style={fieldset}>
+        <fieldset className="mb-4 rounded-control border border-border p-3">
           <legend>Voz</legend>
-          <label style={field}>
+          <label className="field-stack">
             Cómo hablamos
             <textarea name="voice" rows={3} maxLength={VOICE_MAX} defaultValue={draft.voice ?? ""} />
           </label>
-          <label style={field}>
+          <label className="field-stack">
             Ejemplos (uno por línea)
             <textarea name="voice_examples" rows={4} defaultValue={draft.voice_examples.join("\n")} />
           </label>
-          <label style={field}>
+          <label className="field-stack">
             Cosas a evitar (una por línea)
             <textarea name="avoid" rows={3} defaultValue={draft.avoid.join("\n")} />
           </label>
@@ -316,11 +314,11 @@ function DraftEditor({ draft, urls, workspaceId }: { draft: Version; urls: Map<s
         <button type="submit">Guardar borrador</button>
       </form>
 
-      <fieldset style={{ ...fieldset, marginTop: "1rem" }}>
+      <fieldset className="mt-4 mb-4 rounded-control border border-border p-3">
         <legend>Logos</legend>
         {draft.logo_paths.length === 0 && <p>Sin logos.</p>}
         {draft.logo_paths.map((p) => (
-          <form key={p} action={removeLogo} style={row}>
+          <form key={p} action={removeLogo} className="mb-2 flex flex-wrap items-center gap-2">
             <Logo path={p} urls={urls} />
             <input type="hidden" name="path" value={p} />
             <button type="submit">Quitar</button>

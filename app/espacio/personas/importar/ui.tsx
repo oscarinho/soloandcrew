@@ -1,15 +1,14 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/input";
+import { Table } from "@/components/ui/table";
 import Link from "next/link";
 import { useActionState } from "react";
 import { CSV_MAX_ROWS } from "@/lib/csv";
 import { IMPORT_FIELD_LABEL, IMPORT_FIELDS, type ClassifiedRow, type ImportMapping } from "@/lib/crm/import";
 import { importStep, type ImportState } from "./actions";
-
-const box = { border: "1px solid #ddd", borderRadius: 8, padding: "1rem", marginBottom: "1rem", maxWidth: 720 };
-const field = { display: "grid", gap: "0.25rem", marginBottom: "0.75rem", maxWidth: 360 };
-const cell = { borderTop: "1px solid #eee", padding: "0.25rem 0.5rem", verticalAlign: "top" as const };
-const actions = { display: "flex", gap: "1rem", alignItems: "center" };
 
 const DUPLICATE_LABEL = { base: "Ya existe", archivo: "Repetido en el archivo" } as const;
 
@@ -28,7 +27,7 @@ function Hidden({ csv, fileName, mapping }: { csv: string; fileName: string; map
 
 function ErrorText({ error }: { error?: string }) {
   return error ? (
-    <p role="alert" style={{ color: "#b00" }}>
+    <p role="alert" className="notice-error">
       {error}
     </p>
   ) : null;
@@ -36,9 +35,9 @@ function ErrorText({ error }: { error?: string }) {
 
 function RowsTable({ rows }: { rows: ClassifiedRow[] }) {
   return (
-    <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: "1rem" }}>
+    <Table className="min-w-xl">
       <thead>
-        <tr style={{ textAlign: "left" }}>
+        <tr>
           <th>Nombre</th>
           <th>Correo</th>
           <th>Teléfono</th>
@@ -50,16 +49,16 @@ function RowsTable({ rows }: { rows: ClassifiedRow[] }) {
       <tbody>
         {rows.map((r, i) => (
           <tr key={i}>
-            <td style={cell}>{r.full_name}</td>
-            <td style={cell}>{r.email ?? "—"}</td>
-            <td style={cell}>{r.phone ?? "—"}</td>
-            <td style={cell}>{r.company ?? "—"}</td>
-            <td style={cell}>{r.source ?? "—"}</td>
-            <td style={cell}>{r.duplicate ? DUPLICATE_LABEL[r.duplicate] : "Nuevo"}</td>
+            <td>{r.full_name}</td>
+            <td>{r.email ?? "—"}</td>
+            <td>{r.phone ?? "—"}</td>
+            <td>{r.company ?? "—"}</td>
+            <td>{r.source ?? "—"}</td>
+            <td>{r.duplicate ? DUPLICATE_LABEL[r.duplicate] : "Nuevo"}</td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </Table>
   );
 }
 
@@ -69,7 +68,7 @@ export function ImportWizard() {
   if (state.step === "done") {
     const r = state.result;
     return (
-      <div style={box} role="status">
+      <Card className="max-w-3xl space-y-3" role="status">
         <h2>Importación terminada</h2>
         {r.already_imported ? (
           <p>
@@ -83,39 +82,39 @@ export function ImportWizard() {
             {r.companies_created ? ` y ${r.companies_created} empresas nuevas` : ""}.
           </p>
         )}
-        <form action={action} style={actions}>
+        <form action={action} className="flex flex-wrap items-center gap-3">
           <Link href="/espacio/personas">Ver contactos</Link>
-          <button type="submit" name="intent" value="reset">
+          <Button type="submit" variant="secondary" name="intent" value="reset">
             Importar otro archivo
-          </button>
+          </Button>
         </form>
-      </div>
+      </Card>
     );
   }
 
   if (state.step === "upload") {
     return (
-      <form action={action} style={box}>
+      <form action={action} className="form-card max-w-3xl">
         <h2>1. Sube el archivo</h2>
         <p>
           CSV separado por comas o punto y coma, con los nombres de las columnas en la primera fila. Máximo 1 MB y{" "}
           {CSV_MAX_ROWS} filas. Sirve el que exporta Notion u otro CRM.
         </p>
         <ErrorText error={state.error} />
-        <label style={field}>
+        <label className="field-stack max-w-sm">
           Archivo
-          <input name="file" type="file" accept=".csv,text/csv" required />
+          <Input className="file:mr-3 file:font-semibold" name="file" type="file" accept=".csv,text/csv" required />
         </label>
-        <button type="submit" name="intent" value="upload" disabled={pending}>
+        <Button type="submit" className="justify-self-start" name="intent" value="upload" disabled={pending}>
           {pending ? "Leyendo…" : "Continuar"}
-        </button>
+        </Button>
       </form>
     );
   }
 
   if (state.step === "map") {
     return (
-      <form action={action} style={box}>
+      <form action={action} className="form-card max-w-3xl">
         <h2>2. Elige las columnas</h2>
         <p>
           Archivo: {state.fileName || "sin nombre"} · {state.headers.length} columnas.
@@ -123,26 +122,26 @@ export function ImportWizard() {
         <ErrorText error={state.error} />
         <Hidden csv={state.csv} fileName={state.fileName} />
         {IMPORT_FIELDS.map((f) => (
-          <label key={f} style={field}>
+          <label key={f} className="field-stack max-w-sm">
             {IMPORT_FIELD_LABEL[f]}
             {f === "full_name" ? " (obligatorio)" : ""}
-            <select name={`map_${f}`} defaultValue={state.mapping[f] === null ? "" : String(state.mapping[f])}>
+            <Select name={`map_${f}`} defaultValue={state.mapping[f] === null ? "" : String(state.mapping[f])}>
               <option value="">No importar</option>
               {state.headers.map((h, i) => (
                 <option key={i} value={String(i)}>
                   {h || `Columna ${i + 1}`}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
-        <div style={actions}>
-          <button type="submit" name="intent" value="preview" disabled={pending}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" name="intent" value="preview" disabled={pending}>
             {pending ? "Revisando…" : "Ver vista previa"}
-          </button>
-          <button type="submit" name="intent" value="reset">
+          </Button>
+          <Button type="submit" variant="secondary" name="intent" value="reset">
             Cambiar archivo
-          </button>
+          </Button>
         </div>
       </form>
     );
@@ -150,7 +149,7 @@ export function ImportWizard() {
 
   const s = state.summary;
   return (
-    <form action={action} style={box}>
+    <form action={action} className="form-card max-w-3xl">
       <h2>3. Vista previa</h2>
       <ErrorText error={state.error} />
       <Hidden csv={state.csv} fileName={state.fileName} mapping={state.mapping} />
@@ -187,13 +186,13 @@ export function ImportWizard() {
       )}
 
       <p>Los contactos que ya existen no se modifican. Las empresas que falten se crean por nombre.</p>
-      <div style={actions}>
-        <button type="submit" name="intent" value="confirm" disabled={pending || s.valid === 0}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" name="intent" value="confirm" disabled={pending || s.valid === 0}>
           {pending ? "Importando…" : `Importar ${s.toCreate} contactos`}
-        </button>
-        <button type="submit" name="intent" value="back">
+        </Button>
+        <Button type="submit" variant="secondary" name="intent" value="back">
           Cambiar columnas
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,3 +1,9 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Table } from "@/components/ui/table";
 import { Suspense } from "react";
 import { diffPayload, type Json } from "@/lib/approvals/proposal";
 import { createClient } from "@/lib/supabase/server";
@@ -13,8 +19,6 @@ type AuditRow = Pick<
   "id" | "action" | "actor_type" | "target_id" | "created_at"
 >;
 
-const box = { border: "1px solid #ddd", borderRadius: 8, padding: "1rem", marginBottom: "1rem" };
-const cell = { border: "1px solid #eee", padding: "0.25rem 0.5rem", textAlign: "left" as const };
 
 type SearchParams = Promise<{ ok?: string; error?: string }>;
 
@@ -22,10 +26,10 @@ export default function AprobacionesPage({ searchParams }: { searchParams: Searc
   return (
     <Suspense
       fallback={
-        <main style={{ fontFamily: "system-ui, sans-serif", padding: "3rem" }}>
-          <h1>Aprobaciones</h1>
+        <section className="space-y-4">
+          <PageHeader title="Aprobaciones" />
           <p>Cargando…</p>
-        </main>
+        </section>
       }
     >
       <Bandeja searchParams={searchParams} />
@@ -42,10 +46,10 @@ async function Bandeja({ searchParams }: { searchParams: SearchParams }) {
 
   if (!user) {
     return (
-      <main style={{ fontFamily: "system-ui, sans-serif", padding: "3rem" }}>
-        <h1>Aprobaciones</h1>
+      <section className="space-y-4">
+        <PageHeader title="Aprobaciones" />
         <p>Inicia sesión para ver tus propuestas pendientes.</p>
-      </main>
+      </section>
     );
   }
 
@@ -66,72 +70,72 @@ async function Bandeja({ searchParams }: { searchParams: SearchParams }) {
   const audit = (auditData ?? []) as AuditRow[];
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "3rem", maxWidth: 900 }}>
-      <h1>Aprobaciones</h1>
+    <section className="space-y-4">
+      <PageHeader title="Aprobaciones" />
 
       {ok && (
-        <p role="status" style={{ color: "#166534" }}>
+        <p role="status" className="notice-success">
           Propuesta {ok === "approved" ? "aprobada" : "rechazada"}. Quedó en auditoría.
         </p>
       )}
       {error && (
-        <p role="alert" style={{ color: "#b91c1c" }}>
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}
 
-      <h2>Pendientes ({pending.length})</h2>
-      {pending.length === 0 && <p>No hay propuestas pendientes.</p>}
+      <h2 className="flex items-center gap-2">Pendientes <Badge>{pending.length}</Badge></h2>
+      {pending.length === 0 && <Card><EmptyState title="No hay propuestas pendientes." /></Card>}
 
       {pending.map((p) => (
-        <section key={p.id} style={box} aria-label={`Propuesta ${p.id}`}>
+        <Card key={p.id} className="space-y-4" aria-label={`Propuesta ${p.id}`}>
           <p>
             <strong>{p.proposal_type}</strong> · {p.resource_type} {p.resource_id.slice(0, 8)} ·{" "}
             {new Date(p.created_at).toLocaleString("es")}
           </p>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+          <Table className="min-w-sm">
             <thead>
               <tr>
-                <th style={cell}>Campo</th>
-                <th style={cell}>Antes</th>
-                <th style={cell}>Después</th>
+                <th>Campo</th>
+                <th>Antes</th>
+                <th>Después</th>
               </tr>
             </thead>
             <tbody>
               {diffPayload(p.payload as Json).map((row) => (
-                <tr key={row.field} style={row.changed ? { background: "#fefce8" } : undefined}>
-                  <td style={cell}>{row.field}</td>
-                  <td style={cell}>{row.before}</td>
-                  <td style={cell}>{row.after}</td>
+                <tr key={row.field} className={row.changed ? "bg-primary/5" : undefined}>
+                  <td>{row.field}</td>
+                  <td>{row.before}</td>
+                  <td>{row.after}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <form action={decideProposal} style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem" }}>
+          </Table>
+          <form action={decideProposal} className="flex flex-wrap gap-2">
             <input type="hidden" name="proposal_id" value={p.id} />
-            <button type="submit" name="decision" value="approve">
+            <Button type="submit" name="decision" value="approve">
               Aprobar
-            </button>
-            <button type="submit" name="decision" value="reject">
+            </Button>
+            <Button type="submit" name="decision" value="reject" variant="destructive">
               Rechazar
-            </button>
+            </Button>
           </form>
-        </section>
+        </Card>
       ))}
 
       <h2>Auditoría reciente</h2>
       {audit.length === 0 ? (
-        <p>Sin eventos visibles.</p>
+        <Card><EmptyState title="Sin eventos visibles." compact /></Card>
       ) : (
-        <ul>
+        <ul className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-card">
           {audit.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} className="px-4 py-3 text-muted-foreground">
               {new Date(a.created_at).toLocaleString("es")} · {a.action} · {a.actor_type} ·{" "}
               {a.target_id?.slice(0, 8)}
             </li>
           ))}
         </ul>
       )}
-    </main>
+    </section>
   );
 }

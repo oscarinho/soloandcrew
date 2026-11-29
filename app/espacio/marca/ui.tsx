@@ -49,7 +49,7 @@ export function LogoUpload({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div>
-      <label style={{ display: "grid", gap: "0.25rem" }}>
+      <label className="grid gap-1.5 text-sm font-medium">
         Subir logo (PNG, JPG, WebP o SVG; hasta 5 MB)
         <input type="file" accept={LOGO_ACCEPT} onChange={onChange} disabled={busy} />
       </label>

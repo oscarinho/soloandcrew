@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -28,7 +30,7 @@ const WEEKDAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
 export default function CalendarioPage(props: Props) {
   return (
     <section>
-      <h1>Calendario</h1>
+      <PageHeader title="Calendario" />
       <Suspense fallback={<p>Cargando…</p>}>
         <Calendario {...props} />
       </Suspense>
@@ -49,10 +51,10 @@ function monthLabel(date: string): string {
 function TaskItem({ task }: { task: CalTask }) {
   const done = task.status === "hecho";
   return (
-    <li style={{ margin: "0.15rem 0" }}>
+    <li className="my-1 wrap-anywhere text-sm">
       <Link
         href={`/espacio/tareas?editar=${task.id}`}
-        style={done ? { textDecoration: "line-through", color: "#777" } : undefined}
+        className={done ? "text-muted-foreground line-through" : undefined}
       >
         {task.title}
       </Link>
@@ -63,7 +65,7 @@ function TaskItem({ task }: { task: CalTask }) {
 function TaskList({ tasks }: { tasks: CalTask[] }) {
   if (!tasks.length) return null;
   return (
-    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+    <ul className="space-y-1">
       {tasks.map((t) => (
         <TaskItem key={t.id} task={t} />
       ))}
@@ -109,18 +111,16 @@ async function Calendario({ searchParams }: Props) {
   const days = dayRange(range.from, range.to);
   const title =
     view === "semana" ? `${formatDay(range.from)} – ${formatDay(range.to)}` : monthLabel(range.monthStart);
-  const dayStyle = (d: string) => ({
-    border: "1px solid #ddd",
-    borderRadius: 6,
-    padding: "0.4rem",
-    minHeight: view === "mes" ? 80 : 120,
-    background: d === today ? "#fff8dc" : undefined,
-    color: view === "mes" && (d < range.monthStart || d > range.monthEnd) ? "#999" : undefined,
-  });
+  const dayClassName = (d: string) => [
+    "min-w-0 rounded-control border border-border bg-card p-2",
+    view === "mes" ? "min-h-20" : "min-h-28",
+    d === today ? "border-primary/45 bg-primary/5" : "",
+    view === "mes" && (d < range.monthStart || d > range.monthEnd) ? "text-muted-foreground" : "",
+  ].join(" ");
 
   return (
     <>
-      <nav aria-label="Vista" style={{ display: "flex", gap: "0.75rem", marginBottom: "0.5rem" }}>
+      <nav aria-label="Vista" className="filter-strip mb-3 w-fit">
         {VIEWS.map((v) =>
           v.key === view ? (
             <strong key={v.key}>{v.label}</strong>
@@ -131,18 +131,18 @@ async function Calendario({ searchParams }: Props) {
           ),
         )}
       </nav>
-      <nav aria-label="Periodo" style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginBottom: "1rem" }}>
+      <nav aria-label="Periodo" className="mb-4 flex flex-wrap items-center gap-3 text-sm">
         <Link href={href(view, range.prev)}>← Anterior</Link>
         <Link href={href(view, today)}>Hoy</Link>
         <Link href={href(view, range.next)}>Siguiente →</Link>
-        <span style={{ fontWeight: 600 }}>{title}</span>
+        <span className="font-semibold">{title}</span>
         {/* Descarga directa: un <a> normal, no navegación del cliente. */}
         <a href={`/espacio/calendario/ics?desde=${range.from}&hasta=${range.to}`} download>
           Descargar .ics
         </a>
       </nav>
 
-      {error && <p role="alert">No se pudieron cargar las tareas.</p>}
+      {error && <ErrorState />}
       {(data?.length ?? 0) >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} tareas del periodo.</p>}
 
       {view === "lista" ? (
@@ -152,8 +152,8 @@ async function Calendario({ searchParams }: Props) {
           days
             .filter((d) => byDay.has(d))
             .map((d) => (
-              <div key={d} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
-                <h2 style={{ fontSize: "1rem", margin: "0 0 0.25rem" }}>
+              <div key={d} className="px-4 py-3">
+                <h2 className="mb-1 text-base">
                   {formatDay(d)}
                   {d === today && " · hoy"}
                 </h2>
@@ -162,16 +162,16 @@ async function Calendario({ searchParams }: Props) {
             ))
         )
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "0.25rem" }}>
+        <div className="grid grid-cols-[repeat(7,minmax(6rem,1fr))] gap-1 overflow-x-auto pb-2 md:grid-cols-7">
           {view === "mes" &&
             WEEKDAYS.map((w) => (
-              <div key={w} style={{ fontWeight: 600, textAlign: "center" }}>
+              <div key={w} className="py-2 text-center text-xs font-semibold text-muted-foreground">
                 {w}
               </div>
             ))}
           {days.map((d) => (
-            <div key={d} style={dayStyle(d)}>
-              <div style={{ fontSize: "0.85rem", fontWeight: d === today ? 700 : 400 }}>
+            <div key={d} className={dayClassName(d)}>
+              <div className={d === today ? "text-sm font-bold" : "text-sm"}>
                 {view === "mes" ? Number(d.slice(8)) : formatDay(d)}
               </div>
               <TaskList tasks={byDay.get(d) ?? []} />
