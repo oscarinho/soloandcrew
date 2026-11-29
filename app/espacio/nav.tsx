@@ -47,13 +47,13 @@ export function EspacioNav({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(classes, isActive
-                    ? "bg-primary/10 font-semibold text-primary"
-                    : "font-medium text-foreground hover:bg-muted")}
+                    ? "bg-sidebar-accent font-semibold text-sidebar-primary"
+                    : "font-medium text-sidebar-foreground hover:bg-sidebar-hover")}
                 >
                   {body}
                 </Link>
               ) : (
-                <span className={cn(classes, "text-muted-foreground")}>{body}</span>
+                <span className={cn(classes, "text-sidebar-muted")}>{body}</span>
               )}
             </li>
           );

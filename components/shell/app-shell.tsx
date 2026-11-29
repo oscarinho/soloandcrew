@@ -17,7 +17,7 @@ export function AppShell({ workspaceName, displayName, children }: {
       <a href="#contenido-principal" className="sr-only z-50 rounded-control bg-card p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Ir al contenido
       </a>
-      <aside className="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-border bg-card/60 px-3 py-6 lg:block">
+      <aside className="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-6 text-sidebar-foreground lg:block">
         <div className="mb-8 px-2"><Brand /></div>
         <EspacioNav />
       </aside>

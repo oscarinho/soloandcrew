@@ -170,7 +170,7 @@ export function Editor({ id, title, scene, version, readOnly }: EditorProps) {
     <div className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <h1 className="min-w-0 truncate font-serif text-2xl font-semibold">{title}</h1>
+          <h1 className="min-w-0 truncate text-2xl font-semibold">{title}</h1>
           <span role="status" className="text-sm text-muted-foreground">{readOnly ? "Solo lectura" : statusText[status]}</span>
         </div>
         <div className="flex flex-wrap gap-2">
