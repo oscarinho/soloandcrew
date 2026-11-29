@@ -82,6 +82,7 @@ describe("lib/nav", () => {
       "Contenido",
       "Marca",
       "Páginas",
+      "Editor",
       "Pizarra",
       "Aprobaciones",
       "Ajustes",

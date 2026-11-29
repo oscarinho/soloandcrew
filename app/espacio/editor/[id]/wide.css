@@ -1,0 +1,5 @@
+/* E2: solo cuando la página contiene el editor, el main del shell deja de
+   limitarse a max-w-6xl para que el lienzo y los paneles usen todo el ancho. */
+.page-content:has(> .editor-wide) {
+  max-width: none;
+}

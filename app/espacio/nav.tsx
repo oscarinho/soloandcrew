@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, ClipboardCheck, FileText, ListTodo, Palette, Pencil, Settings, Sun, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardCheck, FileText, ListTodo, Palette, Pencil, Settings, Shapes, Sun, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ const icons = {
   "/espacio/contenido": FileText,
   "/espacio/marca": Palette,
   "/espacio/paginas": BookOpen,
+  "/espacio/editor": Shapes,
   "/espacio/pizarra": Pencil,
   "/aprobaciones": ClipboardCheck,
   "/espacio/ajustes": Settings,
