@@ -1,3 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Input, Select } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -6,7 +12,6 @@ import { ilikeOrFilter, normalizeSearchTerm, SEARCH_MAX } from "@/lib/crm/search
 import { TAG_MAX, TEMPLATE_KEYS, TEMPLATES, TITLE_MAX, normalizeTag, parseTemplate } from "@/lib/pages/validation";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { box, field } from "../personas/ui";
 import { archivePage, createPage, unarchivePage, updatePage } from "./actions";
 import { MarkdownEditor, MarkdownView } from "./ui";
 
@@ -48,7 +53,7 @@ const OK: Record<string, string> = {
 export default function PaginasPage(props: Props) {
   return (
     <section>
-      <h1>Páginas</h1>
+      <PageHeader title="Páginas" />
       <Suspense fallback={<p>Cargando…</p>}>
         <Paginas {...props} />
       </Suspense>
@@ -121,18 +126,19 @@ async function Paginas({ searchParams }: Props) {
     <>
       {sp.ok && OK[sp.ok] && <p role="status">{OK[sp.ok]}</p>}
       {sp.error && (
-        <p role="alert" style={{ color: "#b00" }}>
+        <p role="alert" className="notice-error">
           {sp.error}
         </p>
       )}
-      {error && <p role="alert">No se pudieron cargar las páginas.</p>}
+      {error && <ErrorState message="No se pudieron cargar las páginas." />}
 
       <form
         method="get"
         action="/espacio/paginas"
-        style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}
+        className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-border bg-card p-3"
       >
-        <input
+        <Input
+          className="w-full sm:max-w-sm"
           name="q"
           type="search"
           defaultValue={state.q}
@@ -142,11 +148,11 @@ async function Paginas({ searchParams }: Props) {
         />
         {state.tag && <input type="hidden" name="etiqueta" value={state.tag} />}
         {state.archived && <input type="hidden" name="archivadas" value="1" />}
-        <button type="submit">Buscar</button>
+        <Button type="submit" variant="secondary">Buscar</Button>
         {(state.q || state.tag) && <Link href={listHref({ ...state, q: "", tag: "" })}>Limpiar</Link>}
       </form>
 
-      <nav aria-label="Acciones" style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "0.75rem" }}>
+      <nav aria-label="Acciones" className="filter-strip mb-4">
         {canWrite && !creating && (
           <>
             <span>Nueva página:</span>
@@ -164,7 +170,7 @@ async function Paginas({ searchParams }: Props) {
       </nav>
 
       {allTags.length > 0 && (
-        <nav aria-label="Etiquetas" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1rem" }}>
+        <nav aria-label="Etiquetas" className="filter-strip mb-4">
           <span>Etiquetas:</span>
           {allTags.map((t) =>
             t === state.tag ? (
@@ -180,7 +186,7 @@ async function Paginas({ searchParams }: Props) {
       )}
 
       {creating && (
-        <div style={{ ...box, maxWidth: 760 }}>
+        <Card className="my-4 max-w-3xl">
           <h2>
             Nueva página{template && ` · ${TEMPLATES[template].label}`}
           </h2>
@@ -188,9 +194,9 @@ async function Paginas({ searchParams }: Props) {
             {template && <input type="hidden" name="plantilla" value={template} />}
             <PageFields />
             {companies.length > 0 && (
-              <label style={field}>
+              <label className="field-stack">
                 Empresa (opcional)
-                <select name="company_id" defaultValue="">
+                <Select name="company_id" defaultValue="">
                   {/* El contractor solo crea con una empresa de su alcance. */}
                   {role !== "contractor" && <option value="">Sin empresa</option>}
                   {companies.map((c) => (
@@ -198,17 +204,19 @@ async function Paginas({ searchParams }: Props) {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <MarkdownEditor key={template ?? "blanco"} body={template ? TEMPLATES[template].body : ""} />
-            <button type="submit">Guardar</button> <Link href={closeHref}>Cancelar</Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit">Guardar</Button> <Link href={closeHref}>Cancelar</Link>
+            </div>
           </form>
-        </div>
+        </Card>
       )}
 
       {editing && (
-        <div style={{ ...box, maxWidth: 760 }}>
+        <Card className="my-4 max-w-3xl">
           <h2>{editing.title}</h2>
           <p>
             <small>
@@ -224,11 +232,13 @@ async function Paginas({ searchParams }: Props) {
                 <input type="hidden" name="id" value={editing.id} />
                 <PageFields page={editing} />
                 <MarkdownEditor key={editing.id} body={editing.body_md} />
-                <button type="submit">Guardar cambios</button> <Link href={closeHref}>Cerrar</Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="submit">Guardar cambios</Button> <Link href={closeHref}>Cerrar</Link>
+                </div>
               </form>
-              <form action={editing.archived_at ? unarchivePage : archivePage} style={{ marginTop: "1rem" }}>
+              <form action={editing.archived_at ? unarchivePage : archivePage} className="mt-4">
                 <input type="hidden" name="id" value={editing.id} />
-                <button type="submit">{editing.archived_at ? "Restaurar" : "Archivar"}</button>
+                <Button type="submit" variant="secondary">{editing.archived_at ? "Restaurar" : "Archivar"}</Button>
               </form>
             </>
           ) : (
@@ -239,21 +249,23 @@ async function Paginas({ searchParams }: Props) {
               </p>
             </>
           )}
-        </div>
+        </Card>
       )}
 
       {pages.length === 0 ? (
-        <p>
-          {state.q || state.tag
-            ? "No hay páginas que coincidan."
-            : state.archived
-              ? "No hay páginas archivadas."
-              : "Aún no hay páginas."}
-        </p>
+        <Card>
+          <EmptyState
+            title={state.q || state.tag
+              ? "No hay páginas que coincidan."
+              : state.archived
+                ? "No hay páginas archivadas."
+                : "Aún no hay páginas."}
+          />
+        </Card>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul className="divide-y divide-border rounded-card border border-border bg-card shadow-card">
           {pages.map((p) => (
-            <li key={p.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
+            <li key={p.id} className="px-4 py-3">
               <Link href={listHref(state, { editar: p.id })}>
                 <strong>{p.title}</strong>
               </Link>{" "}
@@ -274,13 +286,13 @@ async function Paginas({ searchParams }: Props) {
 function PageFields({ page }: { page?: PageDetail }) {
   return (
     <>
-      <label style={field}>
+      <label className="field-stack">
         Título
-        <input name="title" required maxLength={TITLE_MAX} defaultValue={page?.title} />
+        <Input name="title" required maxLength={TITLE_MAX} defaultValue={page?.title} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Etiquetas (separadas por comas)
-        <input name="tags" defaultValue={page?.tags.join(", ")} placeholder="ventas, reunión" />
+        <Input name="tags" defaultValue={page?.tags.join(", ")} placeholder="ventas, reunión" />
       </label>
     </>
   );
