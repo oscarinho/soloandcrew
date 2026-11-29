@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -17,7 +18,6 @@ import { companyNames, companyOptions, crmPermissions, currentRole } from "@/lib
 import { NAME_MAX } from "@/lib/crm/validation";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { box, field } from "../personas/ui";
 import { approvePiece, createPiece, markPublished, sendToReview, updatePiece } from "./actions";
 import { BodyEditor } from "./ui";
 
@@ -142,12 +142,12 @@ async function Contenido({ searchParams }: Props) {
       </nav>
 
       {creating && (
-        <div style={{ ...box, maxWidth: 680 }}>
+        <Card className="my-4 max-w-[680px]">
           <h2>Nueva pieza</h2>
           <form action={createPiece}>
             <PieceFields timezone={timezone} />
             {companies.length > 0 && (
-              <label style={field}>
+              <label className="field-stack">
                 Empresa (opcional)
                 <select name="company_id" defaultValue="">
                   {/* El contractor solo crea con una empresa de su alcance. */}
@@ -162,7 +162,7 @@ async function Contenido({ searchParams }: Props) {
             )}
             <button type="submit">Guardar</button> <Link href={listHref}>Cancelar</Link>
           </form>
-        </div>
+        </Card>
       )}
 
       {editing && (
@@ -213,7 +213,7 @@ function PieceFields({ piece, timezone }: { piece?: Piece; timezone: string | nu
   const planned = piece?.planned_for ? utcToZoned(piece.planned_for, timezone) : null;
   return (
     <>
-      <label style={field}>
+      <label className="field-stack">
         Título
         <input name="title" required maxLength={NAME_MAX} defaultValue={piece?.title} />
       </label>
@@ -223,7 +223,7 @@ function PieceFields({ piece, timezone }: { piece?: Piece; timezone: string | nu
           <small>Está aprobada: si cambias el texto, vuelve a revisión.</small>
         </p>
       ) : (
-        <label style={field}>
+        <label className="field-stack">
           Estado
           <select name="status" defaultValue={piece?.status ?? "idea"}>
             {EDITABLE_STATUSES.map((s) => (
@@ -235,11 +235,11 @@ function PieceFields({ piece, timezone }: { piece?: Piece; timezone: string | nu
         </label>
       )}
       <div style={{ display: "flex", gap: "0.75rem" }}>
-        <label style={field}>
+        <label className="field-stack">
           Fecha planificada
           <input name="planned_date" type="date" defaultValue={planned?.date ?? ""} />
         </label>
-        <label style={field}>
+        <label className="field-stack">
           Hora
           <input name="planned_time" type="time" defaultValue={planned?.time ?? ""} />
         </label>
@@ -265,7 +265,7 @@ function PieceDetail({
   closeHref: string;
 }) {
   return (
-    <div style={{ ...box, maxWidth: 680 }}>
+    <Card className="my-4 max-w-[680px]">
       <h2>{piece.title}</h2>
       <p>
         {CONTENT_STATUS_LABEL[piece.status]} · {channelLabel(piece.channel)}
@@ -322,6 +322,6 @@ function PieceDetail({
           </form>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
