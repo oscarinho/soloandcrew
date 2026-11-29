@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { Table } from "@/components/ui/table";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,7 +10,6 @@ import { CreateTokenForm } from "./ui";
 
 type SearchParams = Promise<{ ok?: string; error?: string }>;
 
-const cell = { textAlign: "left" as const, padding: "0.25rem 0.75rem 0.25rem 0", borderBottom: "1px solid #eee" };
 
 function fmt(ts: string | null): string {
   if (!ts) return "—";
@@ -21,8 +22,8 @@ export default function ConexionesPage({ searchParams }: { searchParams: SearchP
       <p>
         <Link href="/espacio/ajustes">← Ajustes</Link>
       </p>
-      <h1>Conexiones</h1>
-      <p style={{ maxWidth: 640 }}>
+      <PageHeader title="Conexiones" />
+      <p className="max-w-prose text-muted-foreground">
         Un token personal deja que un agente compatible con MCP (por ejemplo, Claude Code) lea tus tareas de hoy, tus
         seguimientos y el resumen de tu espacio, con tus mismos permisos. Solo lectura: no puede crear, cambiar ni
         enviar nada.
@@ -68,7 +69,7 @@ async function Conexiones({ searchParams }: { searchParams: SearchParams }) {
     <>
       {ok === "revocado" && <p role="status">Token revocado. El agente ya no puede leer con él.</p>}
       {error && (
-        <p role="alert" style={{ color: "#b00" }}>
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}
@@ -79,15 +80,15 @@ async function Conexiones({ searchParams }: { searchParams: SearchParams }) {
       {!grants || grants.length === 0 ? (
         <p>Aún no has creado tokens.</p>
       ) : (
-        <table style={{ borderCollapse: "collapse" }}>
+        <Table className="min-w-xl">
           <thead>
             <tr>
-              <th style={cell}>Nombre</th>
-              <th style={cell}>Creado</th>
-              <th style={cell}>Vence</th>
-              <th style={cell}>Revocado</th>
-              <th style={cell}>Estado</th>
-              <th style={cell} />
+              <th>Nombre</th>
+              <th>Creado</th>
+              <th>Vence</th>
+              <th>Revocado</th>
+              <th>Estado</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -95,12 +96,12 @@ async function Conexiones({ searchParams }: { searchParams: SearchParams }) {
               const state = grantState(g);
               return (
                 <tr key={g.id}>
-                  <td style={cell}>{g.name}</td>
-                  <td style={cell}>{fmt(g.created_at)}</td>
-                  <td style={cell}>{g.expires_at ? fmt(g.expires_at) : "Sin vencimiento"}</td>
-                  <td style={cell}>{fmt(g.revoked_at)}</td>
-                  <td style={cell}>{state}</td>
-                  <td style={cell}>
+                  <td>{g.name}</td>
+                  <td>{fmt(g.created_at)}</td>
+                  <td>{g.expires_at ? fmt(g.expires_at) : "Sin vencimiento"}</td>
+                  <td>{fmt(g.revoked_at)}</td>
+                  <td>{state}</td>
+                  <td>
                     {!g.revoked_at && (
                       <form action={revokeToken}>
                         <input type="hidden" name="grant_id" value={g.id} />
@@ -112,7 +113,7 @@ async function Conexiones({ searchParams }: { searchParams: SearchParams }) {
               );
             })}
           </tbody>
-        </table>
+        </Table>
       )}
       <p>
         Cómo conectar otros clientes: ver <code>docs/mcp.md</code> en el repositorio.
