@@ -10,12 +10,15 @@ import {
   todayIn,
   type CalendarView,
 } from "@/lib/dates";
+import { safeTimezone, utcToZoned, zonedDayBounds } from "@/lib/content/time";
+import { CONTENT_STATUS_LABEL, type ContentStatus } from "@/lib/content/validation";
 import { createClient } from "@/lib/supabase/server";
 import { TASK_LIMIT } from "@/lib/tasks/queries";
 
 type Props = { searchParams: Promise<{ vista?: string; desde?: string }> };
 
 type CalTask = { id: string; title: string; status: string; due_on: string };
+type CalPiece = { id: string; title: string; status: ContentStatus; time: string };
 
 const VIEWS: { key: CalendarView; label: string }[] = [
   { key: "semana", label: "Semana" },
@@ -60,12 +63,23 @@ function TaskItem({ task }: { task: CalTask }) {
   );
 }
 
-function TaskList({ tasks }: { tasks: CalTask[] }) {
-  if (!tasks.length) return null;
+function TaskList({ tasks, pieces = [] }: { tasks: CalTask[]; pieces?: CalPiece[] }) {
+  if (!tasks.length && !pieces.length) return null;
   return (
     <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
       {tasks.map((t) => (
         <TaskItem key={t.id} task={t} />
+      ))}
+      {pieces.map((p) => (
+        <li key={p.id} style={{ margin: "0.15rem 0" }}>
+          <Link
+            href={`/espacio/contenido?editar=${p.id}`}
+            title={`Contenido · ${CONTENT_STATUS_LABEL[p.status]}`}
+            style={p.status === "publicado" ? { color: "#777" } : undefined}
+          >
+            ✎ {p.time} {p.title}
+          </Link>
+        </li>
       ))}
     </ul>
   );
@@ -90,21 +104,41 @@ async function Calendario({ searchParams }: Props) {
   const anchor = isIsoDate(sp.desde) ? sp.desde : today;
   const range = calendarRange(view, anchor);
 
-  const { data, error } = await supabase
-    .from("task")
-    .select("id, title, status, due_on")
-    .eq("workspace_id", workspaceId)
-    .gte("due_on", range.from)
-    .lte("due_on", range.to)
-    .order("due_on")
-    .order("created_at")
-    .limit(TASK_LIMIT);
+  const bounds = zonedDayBounds(range.from, range.to, safeTimezone(profile?.timezone));
+  const [{ data, error }, pieces] = await Promise.all([
+    supabase
+      .from("task")
+      .select("id, title, status, due_on")
+      .eq("workspace_id", workspaceId)
+      .gte("due_on", range.from)
+      .lte("due_on", range.to)
+      .order("due_on")
+      .order("created_at")
+      .limit(TASK_LIMIT),
+    // E1: piezas de contenido planificadas en el periodo (día local del perfil).
+    supabase
+      .from("content_piece")
+      .select("id, title, status, planned_for")
+      .eq("workspace_id", workspaceId)
+      .gte("planned_for", bounds.start)
+      .lt("planned_for", bounds.end)
+      .order("planned_for")
+      .limit(TASK_LIMIT),
+  ]);
   const byDay = new Map<string, CalTask[]>();
   for (const t of data ?? []) {
     if (!t.due_on) continue;
     const list = byDay.get(t.due_on) ?? [];
     list.push({ ...t, due_on: t.due_on });
     byDay.set(t.due_on, list);
+  }
+  const piecesByDay = new Map<string, CalPiece[]>();
+  for (const p of pieces.data ?? []) {
+    if (!p.planned_for) continue;
+    const { date, time } = utcToZoned(p.planned_for, profile?.timezone);
+    const list = piecesByDay.get(date) ?? [];
+    list.push({ id: p.id, title: p.title, status: p.status, time });
+    piecesByDay.set(date, list);
   }
   const days = dayRange(range.from, range.to);
   const title =
@@ -143,21 +177,23 @@ async function Calendario({ searchParams }: Props) {
       </nav>
 
       {error && <p role="alert">No se pudieron cargar las tareas.</p>}
+      {pieces.error && <p role="alert">No se pudieron cargar las piezas de contenido.</p>}
       {(data?.length ?? 0) >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} tareas del periodo.</p>}
+      {(pieces.data?.length ?? 0) >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} piezas del periodo.</p>}
 
       {view === "lista" ? (
-        byDay.size === 0 ? (
-          <p>No hay tareas con fecha en este periodo.</p>
+        byDay.size === 0 && piecesByDay.size === 0 ? (
+          <p>No hay tareas ni contenido con fecha en este periodo.</p>
         ) : (
           days
-            .filter((d) => byDay.has(d))
+            .filter((d) => byDay.has(d) || piecesByDay.has(d))
             .map((d) => (
               <div key={d} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
                 <h2 style={{ fontSize: "1rem", margin: "0 0 0.25rem" }}>
                   {formatDay(d)}
                   {d === today && " · hoy"}
                 </h2>
-                <TaskList tasks={byDay.get(d) ?? []} />
+                <TaskList tasks={byDay.get(d) ?? []} pieces={piecesByDay.get(d)} />
               </div>
             ))
         )
@@ -174,7 +210,7 @@ async function Calendario({ searchParams }: Props) {
               <div style={{ fontSize: "0.85rem", fontWeight: d === today ? 700 : 400 }}>
                 {view === "mes" ? Number(d.slice(8)) : formatDay(d)}
               </div>
-              <TaskList tasks={byDay.get(d) ?? []} />
+              <TaskList tasks={byDay.get(d) ?? []} pieces={piecesByDay.get(d)} />
             </div>
           ))}
         </div>

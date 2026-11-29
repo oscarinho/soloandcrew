@@ -1,7 +1,7 @@
 // Fecha y hora con zona (E1). Funciones puras: convierten entre la hora local
 // que elige la persona (zona IANA del perfil) y el instante UTC que guarda
 // content_piece.planned_for (timestamptz). No dependen de la zona del servidor.
-import { isIsoDate } from "@/lib/dates";
+import { formatDay, isIsoDate } from "@/lib/dates";
 import { DEFAULT_TIMEZONE } from "@/lib/profile";
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -75,6 +75,13 @@ export function utcToZoned(instant: string | Date, timeZone: string | null | und
   const p = partsIn(d, safeTimezone(timeZone));
   const pad = (n: number) => String(n).padStart(2, "0");
   return { date: `${p.year}-${pad(p.month)}-${pad(p.day)}`, time: `${pad(p.hour)}:${pad(p.minute)}` };
+}
+
+// «mar, 1 dic · 09:00» en la zona dada; null sin fecha.
+export function plannedLabel(plannedFor: string | null, timeZone: string | null | undefined): string | null {
+  if (!plannedFor) return null;
+  const { date, time } = utcToZoned(plannedFor, timeZone);
+  return `${formatDay(date)} · ${time}`;
 }
 
 // Límites UTC [start, end) de los días locales from..to (ambos incluidos).

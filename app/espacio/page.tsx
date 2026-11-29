@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { plannedLabel, safeTimezone, zonedDayBounds } from "@/lib/content/time";
+import { CONTENT_STATUS_LABEL, type ContentStatus } from "@/lib/content/validation";
 import { contactNames, crmPermissions, currentRole, searchContacts } from "@/lib/crm/queries";
 import { normalizeSearchTerm, SEARCH_MAX } from "@/lib/crm/search";
 import { addDays, dueBucket, todayIn, formatDay } from "@/lib/dates";
@@ -44,7 +46,8 @@ async function Hoy({ searchParams }: Props) {
   if (!workspaceId) return null;
 
   const today = todayIn(profile?.timezone);
-  const [dated, undated, role] = await Promise.all([
+  const pieceBounds = zonedDayBounds(today, addDays(today, 7), safeTimezone(profile?.timezone));
+  const [dated, undated, role, pieces] = await Promise.all([
     supabase
       .from("task")
       .select(TASK_COLUMNS)
@@ -61,8 +64,20 @@ async function Hoy({ searchParams }: Props) {
       .neq("status", "hecho")
       .is("due_on", null),
     currentRole(supabase, workspaceId),
+    // E1: contenido sin publicar planificado para hoy y los próximos 7 días.
+    supabase
+      .from("content_piece")
+      .select("id, title, status, planned_for")
+      .eq("workspace_id", workspaceId)
+      .neq("status", "publicado")
+      .gte("planned_for", pieceBounds.start)
+      .lt("planned_for", pieceBounds.end)
+      .order("planned_for")
+      .limit(TASK_LIMIT),
   ]);
   const tasks: TaskRow[] = dated.data ?? [];
+  const plannedPieces: { id: string; title: string; status: ContentStatus; planned_for: string | null }[] =
+    pieces.data ?? [];
   const canWrite = crmPermissions(role).canWrite;
   // Buscador de contacto para registrar una conversación (C4).
   const term = normalizeSearchTerm(sp.contacto);
@@ -113,6 +128,25 @@ async function Hoy({ searchParams }: Props) {
       <p>
         Sin fecha: {undated.count ?? 0} · <Link href="/espacio/tareas">Ver todas las tareas</Link>
       </p>
+
+      <h2>Contenido planificado ({plannedPieces.length})</h2>
+      {pieces.error && <p role="alert">No se pudo cargar el contenido.</p>}
+      {!plannedPieces.length ? (
+        <p>Nada planificado para los próximos 7 días.</p>
+      ) : (
+        <ul style={{ listStyle: "none", padding: 0 }}>
+          {plannedPieces.map((p) => (
+            <li key={p.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
+              <Link href={`/espacio/contenido?editar=${p.id}`}>
+                <strong>{p.title}</strong>
+              </Link>{" "}
+              <small>
+                {CONTENT_STATUS_LABEL[p.status]} · {plannedLabel(p.planned_for, profile?.timezone)}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {canWrite && (
         <div style={box}>
