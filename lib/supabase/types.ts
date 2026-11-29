@@ -587,14 +587,14 @@ isOneToOne: false
                   ]
                 },"page": {
                   Row: {
-                    "archived_at": string | null,"body_md": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"tags": string[],"title": string,"updated_at": string,"workspace_id": string
+                    "archived_at": string | null,"body_md": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"tags": (string)[],"title": string,"updated_at": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"body_md"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"tags"?: string[],"title": string,"updated_at"?: string,"workspace_id": string
+                    "archived_at"?: string | null,"body_md"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string,"workspace_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"body_md"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"tags"?: string[],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "archived_at"?: string | null,"body_md"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -623,7 +623,7 @@ isOneToOne: false
                     "created_at"?: string,"display_name"?: string,"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"task": {
                   Row: {
