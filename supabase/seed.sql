@@ -148,3 +148,19 @@ insert into public.brand_kit_version (
   '{"jerga técnica","promesas que no podemos cumplir"}',
   '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', now()
 );
+
+-- E1: piezas de contenido. UUIDs fijos (forma 00000000-0000-0000-0000-000000000NNN).
+-- planned_for relativo a now() para que siempre aparezcan en Calendario y Hoy.
+--   0401  idea, sin fecha, sin empresa
+--   0402  en revisión, empresa 0201 (la ve el contractor CRM …00c5 y el viewer), en 2 días
+--   0403  aprobada por el owner …00a1, sin empresa, mañana
+insert into public.content_piece (
+  id, workspace_id, title, body, channel, status, planned_for, timezone, company_id,
+  approved_by, approved_at, created_by
+) values
+  ('00000000-0000-0000-0000-000000000401', '00000000-0000-0000-0000-0000000000b1', 'Idea: lo que aprendimos este mes', '', 'linkedin', 'idea',
+   null, 'America/Guayaquil', null, null, null, '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000402', '00000000-0000-0000-0000-0000000000b1', 'Caso: rediseño de marca', 'Te cuento en dos líneas qué cambió en la marca de nuestro cliente.', 'linkedin', 'revision',
+   now() + interval '2 days', 'America/Guayaquil', '00000000-0000-0000-0000-000000000201', null, null, '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000403', '00000000-0000-0000-0000-0000000000b1', 'Anuncio: nuevo servicio', 'Listo, ya está disponible nuestro nuevo servicio de mantenimiento web.', 'instagram', 'aprobado',
+   now() + interval '1 day', 'America/Guayaquil', null, '00000000-0000-0000-0000-0000000000a1', now(), '00000000-0000-0000-0000-0000000000a1');
