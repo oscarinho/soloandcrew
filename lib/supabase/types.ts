@@ -285,6 +285,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"content_piece": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"body": string,"channel": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"opportunity_id": string | null,"planned_for": string | null,"published_at": string | null,"published_url": string | null,"status": Database["public"]['Enums']["content_status"],"timezone": string,"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "content_piece_workspace_id_company_id_fkey"
+      columns: ["workspace_id","company_id"]
+isOneToOne: false
+      referencedRelation: "company"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "content_piece_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "content_piece_workspace_id_opportunity_id_fkey"
+      columns: ["workspace_id","opportunity_id"]
+isOneToOne: false
+      referencedRelation: "opportunity"
+      referencedColumns: ["workspace_id","id"]
+    }
+                  ]
                 },"doc": {
                   Row: {
                     "archived_at": string | null,"content": NonNullable<Json>,"created_at": string,"created_by": string | null,"icon": string | null,"id": string,"parent_id": string | null,"position": number,"search_tsv": unknown,"tags": (string)[],"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
@@ -634,6 +666,9 @@ isOneToOne: false
             "approve_brand_kit":
 { Args: { "p_version": string }; Returns: number
                            },
+"approve_content_piece":
+{ Args: { "p_piece": string }; Returns: Database["public"]['Enums']["content_status"]
+                           },
 "board_place_card":
 { Args: { "p_before"?: string,"p_board": string,"p_card": string,"p_list": string }; Returns: boolean
                            },
@@ -705,7 +740,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project","task_status": "pendiente"|"en_curso"|"hecho"
+            "actor_type": "person"|"agent","content_status": "idea"|"borrador"|"revision"|"aprobado"|"publicado","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project","task_status": "pendiente"|"en_curso"|"hecho"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -821,7 +856,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"],"task_status": ["pendiente", "en_curso", "hecho"]
+            "actor_type": ["person", "agent"],"content_status": ["idea", "borrador", "revision", "aprobado", "publicado"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"],"task_status": ["pendiente", "en_curso", "hecho"]
           }
         }
 } as const
