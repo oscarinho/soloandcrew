@@ -172,8 +172,9 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
             <button type="submit">Crear contacto</button> <Link href={href("contactos")}>Cancelar</Link>
           </form>
         ) : (
-          <p>
+          <p style={{ display: "flex", gap: "1rem" }}>
             <Link href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>
+            {perms.canCreateCompany && <Link href="/espacio/personas/importar">Importar CSV</Link>}
           </p>
         ))}
 

@@ -219,6 +219,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"import_batch": {
+                  Row: {
+                    "batch_key": string,"created_at": string,"created_by": string | null,"created_count": number,"id": string,"row_count": number,"source": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_key": string,"created_at"?: string,"created_by"?: string | null,"created_count": number,"id"?: string,"row_count": number,"source"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "batch_key"?: string,"created_at"?: string,"created_by"?: string | null,"created_count"?: number,"id"?: string,"row_count"?: number,"source"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "import_batch_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"interaction": {
                   Row: {
                     "channel": string | null,"contact_id": string,"created_at": string,"created_by": string | null,"evidence_type": Database["public"]['Enums']["evidence_type"],"id": string,"occurred_at": string,"opportunity_id": string | null,"outcome": string | null,"summary": string,"updated_at": string,"workspace_id": string
@@ -418,6 +438,9 @@ isOneToOne: false
                            },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["member_role"])[],"ws": string }; Returns: boolean
+                           },
+"import_contacts":
+{ Args: { "p_batch_key": string,"p_rows": Json,"p_workspace": string }; Returns: Json
                            },
 "is_member":
 { Args: { "ws": string }; Returns: boolean
