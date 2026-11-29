@@ -317,6 +317,46 @@ isOneToOne: false
       referencedColumns: ["workspace_id","id"]
     }
                   ]
+                },"design": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"document": NonNullable<Json>,"height": number,"id": string,"preset": string,"title": string,"updated_at": string,"updated_by": string | null,"version": number,"width": number,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"document": NonNullable<Json>,"height": number,"id"?: string,"preset": string,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"width": number,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"document"?: NonNullable<Json>,"height"?: number,"id"?: string,"preset"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"width"?: number,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "design_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"design_template": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"document": NonNullable<Json>,"height": number,"id": string,"name": string,"preset": string,"updated_at": string,"width": number,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"document": NonNullable<Json>,"height": number,"id"?: string,"name": string,"preset": string,"updated_at"?: string,"width": number,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"document"?: NonNullable<Json>,"height"?: number,"id"?: string,"name"?: string,"preset"?: string,"updated_at"?: string,"width"?: number,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "design_template_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"doc": {
                   Row: {
                     "archived_at": string | null,"content": NonNullable<Json>,"created_at": string,"created_by": string | null,"icon": string | null,"id": string,"parent_id": string | null,"position": number,"search_tsv": unknown,"tags": (string)[],"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
@@ -803,6 +843,9 @@ isOneToOne: false
                            },
 "mcp_list_follow_ups":
 { Args: { "p_due_before"?: string,"p_token": string }; Returns: Json
+                           },
+"save_design":
+{ Args: { "p_document": Json,"p_expected_version": number,"p_id": string,"p_title": string }; Returns: number
                            },
 "save_doc":
 { Args: { "p_content": Json,"p_expected_version": number,"p_id": string,"p_title": string }; Returns: number
