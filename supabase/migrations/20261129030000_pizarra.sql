@@ -4,10 +4,11 @@
 create function private.whiteboard_scene_valid(scene jsonb)
 returns boolean language sql immutable strict set search_path = ''
 as $$
-  select jsonb_typeof(scene) = 'object'
+  -- coalesce: si falta una clave, jsonb_typeof da null y un check con null pasaría.
+  select coalesce(jsonb_typeof(scene) = 'object'
     and jsonb_typeof(scene -> 'elements') = 'array'
     and jsonb_typeof(scene -> 'appState') = 'object'
-    and jsonb_typeof(scene -> 'files') = 'object';
+    and jsonb_typeof(scene -> 'files') = 'object', false);
 $$;
 revoke all on function private.whiteboard_scene_valid(jsonb) from public, anon;
 grant execute on function private.whiteboard_scene_valid(jsonb) to authenticated, service_role;
