@@ -15,8 +15,8 @@ const icons = {
   "/espacio/contenido": FileText,
   "/espacio/marca": Palette,
   "/espacio/paginas": BookOpen,
-  "/espacio/pizarra": Pencil,
   "/espacio/editor": Shapes,
+  "/espacio/pizarra": Pencil,
   "/aprobaciones": ClipboardCheck,
   "/espacio/ajustes": Settings,
 } as const;
