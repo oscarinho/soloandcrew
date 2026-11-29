@@ -689,6 +689,26 @@ isOneToOne: false
       referencedColumns: ["workspace_id","id"]
     }
                   ]
+                },"whiteboard": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"id": string,"scene": Json,"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"scene"?: Json,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"scene"?: Json,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whiteboard_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"workspace": {
                   Row: {
                     "created_at": string,"created_by": string,"id": string,"name": string,"updated_at": string
@@ -786,6 +806,9 @@ isOneToOne: false
                            },
 "save_doc":
 { Args: { "p_content": Json,"p_expected_version": number,"p_id": string,"p_title": string }; Returns: number
+                           },
+"save_whiteboard":
+{ Args: { "p_expected_version": number,"p_id": string,"p_scene": Json }; Returns: number
                            }
           }
           Enums: {
