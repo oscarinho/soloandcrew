@@ -1,46 +1,62 @@
 "use client";
 
+import { BookOpen, CalendarDays, ClipboardCheck, FileText, ListTodo, Palette, Settings, Sun, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/cn";
 import { activeSectionHref, NAV_SECTIONS } from "@/lib/nav";
 
-const nav = {
-  display: "flex",
-  flexWrap: "wrap" as const,
-  gap: "1rem",
-  padding: "0.75rem 2rem",
-  borderBottom: "1px solid #eee",
-  fontFamily: "system-ui, sans-serif",
-};
+const icons = {
+  "/espacio": Sun,
+  "/espacio/personas": Users,
+  "/espacio/tareas": ListTodo,
+  "/espacio/calendario": CalendarDays,
+  "/espacio/contenido": FileText,
+  "/espacio/marca": Palette,
+  "/espacio/paginas": BookOpen,
+  "/aprobaciones": ClipboardCheck,
+  "/espacio/ajustes": Settings,
+} as const;
 
-// Navegación del espacio. Marca la sección activa; las que no están listas
-// se muestran como texto con «Pronto», sin enlace.
-export function EspacioNav() {
+export function EspacioNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const active = activeSectionHref(pathname);
 
   return (
-    <nav aria-label="Secciones" style={nav}>
-      {NAV_SECTIONS.map((s) => {
-        if (!s.ready) {
-          return (
-            <span key={s.href} style={{ color: "#999" }}>
-              {s.label} <small>(Pronto)</small>
-            </span>
+    <nav aria-label="Secciones del espacio">
+      <ul className="grid gap-1">
+        {NAV_SECTIONS.map((section) => {
+          const Icon = icons[section.href as keyof typeof icons] ?? FileText;
+          const isActive = section.href === active;
+          const body = (
+            <>
+              <Icon size={18} strokeWidth={1.7} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 flex-1">{section.label}</span>
+              {!section.ready && <Badge variant="soon">Pronto</Badge>}
+            </>
           );
-        }
-        const isActive = s.href === active;
-        return (
-          <Link
-            key={s.href}
-            href={s.href}
-            aria-current={isActive ? "page" : undefined}
-            style={{ fontWeight: isActive ? 700 : 400, textDecoration: isActive ? "underline" : "none" }}
-          >
-            {s.label}
-          </Link>
-        );
-      })}
+          const classes = "flex min-h-10 items-center gap-3 rounded-control px-3 py-2 text-sm";
+          return (
+            <li key={section.href}>
+              {section.ready ? (
+                <Link
+                  href={section.href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(classes, isActive
+                    ? "bg-primary/10 font-semibold text-primary"
+                    : "font-medium text-foreground hover:bg-muted")}
+                >
+                  {body}
+                </Link>
+              ) : (
+                <span className={cn(classes, "text-muted-foreground")}>{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

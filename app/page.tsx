@@ -2,27 +2,18 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
-const button = {
-  display: "inline-block",
-  padding: "0.6rem 1.2rem",
-  border: "1px solid #333",
-  borderRadius: 6,
-  textDecoration: "none",
-  color: "inherit",
-};
-
 export default function Home() {
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "3rem", maxWidth: 640 }}>
+    <main className="page-content mx-auto grid min-h-screen w-full max-w-xl content-center gap-5 px-5 py-12">
       <h1>Solo &amp; Crew</h1>
-      <p>
+      <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
         Tu empresa en un solo lugar: empiezas tú y sumas empleados, freelancers o proveedores cuando
         haga falta, con cada quien viendo solo lo suyo.
       </p>
       <p>
         <Suspense
           fallback={
-            <Link href="/login" style={button}>
+            <Link href="/login" className="button-link">
               Entrar
             </Link>
           }
@@ -41,11 +32,11 @@ async function EntryButton() {
   } = await supabase.auth.getUser();
 
   return user ? (
-    <Link href="/espacio" style={button}>
+    <Link href="/espacio" className="button-link">
       Ir a mi espacio
     </Link>
   ) : (
-    <Link href="/login" style={button}>
+    <Link href="/login" className="button-link">
       Entrar
     </Link>
   );

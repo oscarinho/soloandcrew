@@ -1,10 +1,11 @@
+import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/input";
 // Piezas compartidas de tareas (Hoy, /espacio/tareas y fichas). Estilos simples.
 import Link from "next/link";
 import { NAME_MAX, TEXT_MAX } from "@/lib/crm/validation";
 import { formatDay } from "@/lib/dates";
 import { taskLinkHref, type TaskRow } from "@/lib/tasks/queries";
 import { TASK_STATUS_LABEL, TASK_STATUSES } from "@/lib/tasks/validation";
-import { field } from "../personas/ui";
 import { setTaskStatus } from "./actions";
 
 export const TASK_OK: Record<string, string> = {
@@ -17,9 +18,9 @@ export const TASK_OK: Record<string, string> = {
 export function TaskFlash({ ok, error }: { ok?: string; error?: string }) {
   return (
     <>
-      {ok && TASK_OK[ok] && <p role="status">{TASK_OK[ok]}</p>}
+      {ok && TASK_OK[ok] && <p role="status" className="notice-success">{TASK_OK[ok]}</p>}
       {error && (
-        <p role="alert" style={{ color: "#b00" }}>
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}
@@ -36,41 +37,41 @@ export function TaskFields({
 }) {
   return (
     <>
-      <label style={field}>
+      <label className="field-stack">
         Título
-        <input name="title" required maxLength={NAME_MAX} defaultValue={values?.title} />
+        <Input name="title" required maxLength={NAME_MAX} defaultValue={values?.title} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Fecha
-        <input name="due_on" type="date" defaultValue={values?.due_on ?? ""} />
+        <Input name="due_on" type="date" defaultValue={values?.due_on ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Estado
-        <select name="status" defaultValue={values?.status ?? "pendiente"}>
+        <Select name="status" defaultValue={values?.status ?? "pendiente"}>
           {TASK_STATUSES.map((s) => (
             <option key={s} value={s}>
               {TASK_STATUS_LABEL[s]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {/* Solo owner y employee leen las membresías; sin opciones no se envía el campo. */}
       {members.length > 0 && (
-        <label style={field}>
+        <label className="field-stack">
           Responsable
-          <select name="assignee_membership_id" defaultValue={values?.assignee_membership_id ?? ""}>
+          <Select name="assignee_membership_id" defaultValue={values?.assignee_membership_id ?? ""}>
             <option value="">Sin responsable</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
-      <label style={field}>
+      <label className="field-stack">
         Notas
-        <textarea name="notes" maxLength={TEXT_MAX} rows={3} defaultValue={values?.notes ?? ""} />
+        <Textarea name="notes" maxLength={TEXT_MAX} rows={3} defaultValue={values?.notes ?? ""} />
       </label>
     </>
   );
@@ -78,28 +79,28 @@ export function TaskFields({
 
 export function StatusForm({ task, back }: { task: Pick<TaskRow, "id" | "status">; back: string }) {
   return (
-    <form action={setTaskStatus} style={{ display: "inline-flex", gap: "0.25rem", alignItems: "center" }}>
+    <form action={setTaskStatus} className="inline-flex flex-wrap items-center gap-1.5">
       <input type="hidden" name="id" value={task.id} />
       <input type="hidden" name="back" value={back} />
-      <select name="status" defaultValue={task.status} aria-label="Estado">
+      <Select name="status" defaultValue={task.status} aria-label="Estado" className="min-h-8 w-auto py-1">
         {TASK_STATUSES.map((s) => (
           <option key={s} value={s}>
             {TASK_STATUS_LABEL[s]}
           </option>
         ))}
-      </select>
-      <button type="submit">Cambiar</button>
+      </Select>
+      <Button type="submit" variant="secondary" size="sm">Cambiar</Button>
     </form>
   );
 }
 
 export function DoneButton({ id, back }: { id: string; back: string }) {
   return (
-    <form action={setTaskStatus} style={{ display: "inline" }}>
+    <form action={setTaskStatus} className="inline">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value="hecho" />
       <input type="hidden" name="back" value={back} />
-      <button type="submit">Hecha</button>
+      <Button type="submit" variant="secondary" size="sm">Hecha</Button>
     </form>
   );
 }

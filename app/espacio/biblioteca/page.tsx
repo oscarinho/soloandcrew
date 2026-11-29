@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { getMediaContext } from "@/lib/biblioteca/context";
 import { matchesMediaSearch } from "@/lib/biblioteca/metadata";
@@ -59,26 +60,26 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
   }
 
   return (
-    <>
+    <div className="legacy-page">
       <Link href="/espacio">← Mi espacio</Link>
-      <h1>Biblioteca de medios</h1>
+      <PageHeader title="Biblioteca de medios" />
       {canWrite && <UploadForm workspaceId={workspaceId} />}
 
-      <form action={moduleLink.href} style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: "0.75rem", marginBottom: "1.5rem" }}>
-        <label style={{ display: "grid" }}>Buscar <input name="q" type="search" defaultValue={search} /></label>
-        <label style={{ display: "grid" }}>Tipo
+      <form action={moduleLink.href} className="mb-6 flex flex-wrap items-end gap-3 rounded-card border border-border bg-card p-4">
+        <label className="grid gap-1.5 text-sm font-medium">Buscar <input name="q" type="search" defaultValue={search} /></label>
+        <label className="grid gap-1.5 text-sm font-medium">Tipo
           <select name="tipo" defaultValue={kind}>
             <option value="">Todos</option>
             {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <label style={{ display: "grid" }}>Origen
+        <label className="grid gap-1.5 text-sm font-medium">Origen
           <select name="origen" defaultValue={origin}>
             <option value="">Todos</option>
             {Object.entries(originLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <label style={{ display: "grid" }}>Etiqueta
+        <label className="grid gap-1.5 text-sm font-medium">Etiqueta
           <select name="etiqueta" defaultValue={tag}>
             <option value="">Todas</option>
             {tags.map((label) => <option key={label} value={label}>{label}</option>)}
@@ -89,9 +90,9 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
       </form>
 
       {visibleAssets.length === 0 ? <p>No hay medios para estos filtros.</p> : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))", gap: "1rem" }}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
           {visibleAssets.map((asset) => (
-            <article key={asset.id} style={{ border: "1px solid #ddd", padding: "1rem", overflowWrap: "anywhere" }}>
+            <article key={asset.id} className="space-y-2 rounded-card border border-border bg-card p-4 wrap-anywhere shadow-card">
               <MediaPreview kind={asset.kind} title={asset.title} url={urls.get(asset.storage_path)} />
               <h2><Link href={`${moduleLink.href}/${asset.id}`}>{asset.title}</Link></h2>
               <p>{kindLabels[asset.kind]} · {originLabels[asset.origin]}{asset.archived_at && " · Archivado"}</p>
@@ -100,6 +101,6 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

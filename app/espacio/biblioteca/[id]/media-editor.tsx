@@ -19,24 +19,24 @@ export function MediaEditor({ id, title, description, tags, archived }: {
   const pending = editing || archiving || deleting;
 
   return (
-    <section style={{ margin: "1.5rem 0" }}>
+    <section className="my-6">
       <h2>Editar archivo</h2>
       <form action={submitEdit}>
-        <fieldset disabled={pending} style={{ display: "grid", gap: "0.75rem", maxWidth: "40rem" }}>
-          <label style={{ display: "grid" }}>Título
+        <fieldset disabled={pending} className="grid max-w-2xl gap-3">
+          <label className="grid gap-1.5 text-sm font-medium">Título
             <input name="title" value={draftTitle} onChange={(event) => setTitle(event.target.value)} required />
           </label>
-          <label style={{ display: "grid" }}>Descripción
+          <label className="grid gap-1.5 text-sm font-medium">Descripción
             <textarea name="description" value={draftDescription} onChange={(event) => setDescription(event.target.value)} rows={4} />
           </label>
-          <label style={{ display: "grid" }}>Etiquetas separadas por comas
+          <label className="grid gap-1.5 text-sm font-medium">Etiquetas separadas por comas
             <input name="tags" value={draftTags} onChange={(event) => setTags(event.target.value)} />
           </label>
           <div><button type="submit">Guardar cambios</button></div>
         </fieldset>
         <p role="status">{edit.error ?? edit.message}</p>
       </form>
-      <div style={{ display: "flex", gap: "0.75rem" }}>
+      <div className="flex flex-wrap gap-3">
         <form action={submitArchive}>
           <button type="submit" disabled={pending}>{archived ? "Desarchivar" : "Archivar"}</button>
           <p role="status">{archive.error ?? archive.message}</p>

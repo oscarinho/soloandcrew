@@ -1,3 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Table } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -25,7 +32,7 @@ import {
   updateCompany,
   updateOpportunity,
 } from "./actions";
-import { box, ContactFields, field, Flash } from "./ui";
+import { ContactFields, Flash } from "./ui";
 
 const TABS = [
   { key: "contactos", label: "Contactos" },
@@ -50,7 +57,7 @@ function href(tab: Tab, extra: Record<string, string | number | undefined> = {})
 export default function PersonasPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section>
-      <h1>Personas</h1>
+      <PageHeader title="Personas" />
       <Suspense fallback={<p>Cargando…</p>}>
         <Personas searchParams={searchParams} />
       </Suspense>
@@ -89,7 +96,7 @@ async function Personas({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <nav aria-label="Pestañas" style={{ display: "flex", gap: "1rem", marginBottom: "1rem" }}>
+      <Tabs aria-label="Listados de personas" className="mb-4">
         {TABS.map((t) =>
           t.key === tab ? (
             <strong key={t.key} aria-current="page">
@@ -101,17 +108,17 @@ async function Personas({ searchParams }: { searchParams: SearchParams }) {
             </Link>
           ),
         )}
-      </nav>
+      </Tabs>
 
       <Flash ok={params.ok} error={params.error} />
 
-      <form method="get" action="/espacio/personas" style={{ marginBottom: "1rem" }}>
+      <form method="get" action="/espacio/personas" className="mb-5 flex flex-wrap items-end gap-2 rounded-card border border-border bg-card p-3">
         <input type="hidden" name="tab" value={tab} />
-        <label>
+        <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium sm:max-w-md">
           Buscar{" "}
-          <input name="q" type="search" defaultValue={q} maxLength={SEARCH_MAX} placeholder="Nombre, correo o empresa" />
+          <Input name="q" type="search" defaultValue={q} maxLength={SEARCH_MAX} placeholder="Nombre, correo o empresa" />
         </label>{" "}
-        <button type="submit">Buscar</button>
+        <Button type="submit" variant="secondary">Buscar</Button>
         {q && (
           <>
             {" "}
@@ -130,7 +137,7 @@ async function Personas({ searchParams }: { searchParams: SearchParams }) {
 function Pager({ tab, q, page, hasMore }: { tab: Tab; q: string; page: number; hasMore: boolean }) {
   if (page === 1 && !hasMore) return null;
   return (
-    <p style={{ display: "flex", gap: "1rem" }}>
+    <p className="mt-4 flex flex-wrap gap-4 text-sm">
       {page > 1 && <Link href={href(tab, { q, page: page - 1 })}>« Anterior</Link>}
       <span>Página {page}</span>
       {hasMore && <Link href={href(tab, { q, page: page + 1 })}>Siguiente »</Link>}
@@ -141,12 +148,12 @@ function Pager({ tab, q, page, hasMore }: { tab: Tab; q: string; page: number; h
 function ListState({ error, empty, q, none }: { error: boolean; empty: boolean; q: string; none: string }) {
   if (error) {
     return (
-      <p role="alert" style={{ color: "#b00" }}>
+      <p role="alert" className="notice-error">
         No se pudo cargar la lista. Inténtalo de nuevo.
       </p>
     );
   }
-  return empty ? <p>{q ? "Sin resultados." : none}</p> : null;
+  return empty ? <Card><EmptyState title={q ? "Sin resultados." : none} /></Card> : null;
 }
 
 // Contactos -------------------------------------------------------------------
@@ -166,22 +173,22 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
     <>
       {perms.canWrite &&
         (showForm ? (
-          <form action={createContact} style={box}>
+          <form action={createContact} className="form-card">
             <h2>Nuevo contacto</h2>
             <ContactFields companies={companies} />
-            <button type="submit">Crear contacto</button> <Link href={href("contactos")}>Cancelar</Link>
+            <Button type="submit">Crear contacto</Button> <Link href={href("contactos")}>Cancelar</Link>
           </form>
         ) : (
           <p>
-            <Link href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>
+            <Link className="button-link mb-4" href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>
           </p>
         ))}
 
       <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay contactos." />
       {result.rows.length > 0 && (
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
+        <Table className="min-w-xl">
           <thead>
-            <tr style={{ textAlign: "left" }}>
+            <tr>
               <th>Nombre</th>
               <th>Correo</th>
               <th>Teléfono</th>
@@ -190,7 +197,7 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
           </thead>
           <tbody>
             {result.rows.map((c) => (
-              <tr key={c.id} style={{ borderTop: "1px solid #eee" }}>
+              <tr key={c.id}>
                 <td>
                   <Link href={`/espacio/personas/${c.id}`}>{c.full_name}</Link>
                 </td>
@@ -200,7 +207,7 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
       <Pager tab="contactos" q={q} page={page} hasMore={result.hasMore} />
     </>
@@ -220,31 +227,31 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
     <>
       {perms.canCreateCompany &&
         (params.nuevo ? (
-          <form action={createCompany} style={box}>
+          <form action={createCompany} className="form-card">
             <h2>Nueva empresa</h2>
             <CompanyFields />
-            <button type="submit">Crear empresa</button> <Link href={href("empresas")}>Cancelar</Link>
+            <Button type="submit">Crear empresa</Button> <Link href={href("empresas")}>Cancelar</Link>
           </form>
         ) : (
           <p>
-            <Link href={href("empresas", { nuevo: 1 })}>+ Nueva empresa</Link>
+            <Link className="button-link mb-4" href={href("empresas", { nuevo: 1 })}>+ Nueva empresa</Link>
           </p>
         ))}
 
       {editing && (
-        <form action={updateCompany} style={box}>
+        <form action={updateCompany} className="form-card">
           <h2>Editar empresa</h2>
           <input type="hidden" name="id" value={editing.id} />
           <CompanyFields values={editing} />
-          <button type="submit">Guardar</button> <Link href={href("empresas", { q })}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={href("empresas", { q })}>Cancelar</Link>
         </form>
       )}
 
       <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay empresas." />
       {result.rows.length > 0 && (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul className="divide-y divide-border rounded-card border border-border bg-card shadow-card">
           {result.rows.map((c) => (
-            <li key={c.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
+            <li key={c.id} className="px-4 py-3 text-sm">
               <strong>{c.name}</strong>
               {c.website && <span> · {c.website}</span>}
               {perms.canWrite && (
@@ -265,17 +272,17 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
 function CompanyFields({ values }: { values?: { name: string; website: string | null; notes: string | null } }) {
   return (
     <>
-      <label style={field}>
+      <label className="field-stack">
         Nombre
-        <input name="name" required maxLength={NAME_MAX} defaultValue={values?.name} />
+        <Input name="name" required maxLength={NAME_MAX} defaultValue={values?.name} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Web
-        <input name="website" maxLength={200} defaultValue={values?.website ?? ""} />
+        <Input name="website" maxLength={200} defaultValue={values?.website ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Notas
-        <textarea name="notes" maxLength={TEXT_MAX} rows={3} defaultValue={values?.notes ?? ""} />
+        <Textarea name="notes" maxLength={TEXT_MAX} rows={3} defaultValue={values?.notes ?? ""} />
       </label>
     </>
   );
@@ -315,45 +322,40 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
     <>
       {perms.canWrite &&
         (params.nuevo ? (
-          <form action={createOpportunity} style={box}>
+          <form action={createOpportunity} className="form-card">
             <h2>Nueva oportunidad</h2>
             <OpportunityFields companies={companies} contacts={contacts} />
-            <button type="submit">Crear oportunidad</button> <Link href={href("oportunidades")}>Cancelar</Link>
+            <Button type="submit">Crear oportunidad</Button> <Link href={href("oportunidades")}>Cancelar</Link>
           </form>
         ) : (
           <p>
-            <Link href={href("oportunidades", { nuevo: 1 })}>+ Nueva oportunidad</Link>
+            <Link className="button-link mb-4" href={href("oportunidades", { nuevo: 1 })}>+ Nueva oportunidad</Link>
           </p>
         ))}
 
       {editing && (
-        <form action={updateOpportunity} style={box}>
+        <form action={updateOpportunity} className="form-card">
           <h2>Editar oportunidad</h2>
           <input type="hidden" name="id" value={editing.id} />
           <OpportunityFields companies={companies} contacts={contacts} values={editing} />
-          <button type="submit">Guardar</button> <Link href={href("oportunidades", { q })}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={href("oportunidades", { q })}>Cancelar</Link>
         </form>
       )}
 
       <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay oportunidades." />
       {result.rows.length > 0 && (
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: `repeat(${STAGES.length}, minmax(180px, 1fr))`,
-            gap: "0.75rem",
-            overflowX: "auto",
-          }}
+          className="task-scroll"
         >
           {STAGES.map((stage) => {
             const items = result.rows.filter((o) => o.stage === stage);
             return (
-              <div key={stage} style={{ background: "#f7f7f7", borderRadius: 8, padding: "0.5rem" }}>
-                <h2 style={{ fontSize: "1rem" }}>
+              <div key={stage} className="grid content-start gap-2 rounded-card bg-muted p-3">
+                <h2 className="text-sm">
                   {STAGE_LABEL[stage]} ({items.length})
                 </h2>
                 {items.map((o) => (
-                  <article key={o.id} style={{ ...box, background: "#fff", padding: "0.5rem", marginBottom: "0.5rem" }}>
+                  <Card key={o.id} className="space-y-1 p-3 text-sm">
                     <strong>{o.title}</strong>
                     {/* Importe con su moneda, uno a uno: nunca se suman monedas distintas. */}
                     <div>{formatAmount(o.amount, o.currency)}</div>
@@ -371,7 +373,7 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
                         <Link href={`/espacio/tareas?nuevo=1&oportunidad=${o.id}`}>Nuevo seguimiento</Link>
                       </>
                     )}
-                  </article>
+                  </Card>
                 ))}
               </div>
             );
@@ -386,20 +388,20 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
 // Selector de etapa. El motivo solo cuenta al pasar a Perdida (lo exige el servidor).
 function StageForm({ id, stage }: { id: string; stage: OpportunityRow["stage"] }) {
   return (
-    <form action={changeStage} style={{ display: "grid", gap: "0.25rem", margin: "0.5rem 0" }}>
+    <form action={changeStage} className="my-2 grid gap-1.5">
       <input type="hidden" name="id" value={id} />
       <label>
         Etapa{" "}
-        <select name="stage" defaultValue={stage}>
+        <Select name="stage" defaultValue={stage}>
           {STAGES.map((s) => (
             <option key={s} value={s}>
               {STAGE_LABEL[s]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <input name="lost_reason" maxLength={TEXT_MAX} placeholder="Motivo (si es Perdida)" aria-label="Motivo" />
-      <button type="submit">Cambiar etapa</button>
+      <Input name="lost_reason" maxLength={TEXT_MAX} placeholder="Motivo (si es Perdida)" aria-label="Motivo" />
+      <Button type="submit" variant="secondary" size="sm">Cambiar etapa</Button>
     </form>
   );
 }
@@ -415,53 +417,53 @@ function OpportunityFields({
 }) {
   return (
     <>
-      <label style={field}>
+      <label className="field-stack">
         Título
-        <input name="title" required maxLength={NAME_MAX} defaultValue={values?.title} />
+        <Input name="title" required maxLength={NAME_MAX} defaultValue={values?.title} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Contacto
-        <select name="contact_id" defaultValue={values?.contact_id ?? ""}>
+        <Select name="contact_id" defaultValue={values?.contact_id ?? ""}>
           <option value="">Sin contacto</option>
           {contacts.map((c) => (
             <option key={c.id} value={c.id}>
               {c.full_name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Empresa
-        <select name="company_id" defaultValue={values?.company_id ?? ""}>
+        <Select name="company_id" defaultValue={values?.company_id ?? ""}>
           <option value="">Sin empresa</option>
           {companies.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Etapa
-        <select name="stage" defaultValue={values?.stage ?? "contacto"}>
+        <Select name="stage" defaultValue={values?.stage ?? "contacto"}>
           {STAGES.map((s) => (
             <option key={s} value={s}>
               {STAGE_LABEL[s]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Motivo (obligatorio si es Perdida)
-        <input name="lost_reason" maxLength={TEXT_MAX} defaultValue={values?.lost_reason ?? ""} />
+        <Input name="lost_reason" maxLength={TEXT_MAX} defaultValue={values?.lost_reason ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Importe
-        <input name="amount" inputMode="decimal" defaultValue={values?.amount ?? ""} />
+        <Input name="amount" inputMode="decimal" defaultValue={values?.amount ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Moneda (3 letras)
-        <input name="currency" maxLength={3} placeholder="USD" defaultValue={values?.currency ?? ""} />
+        <Input name="currency" maxLength={3} placeholder="USD" defaultValue={values?.currency ?? ""} />
       </label>
     </>
   );

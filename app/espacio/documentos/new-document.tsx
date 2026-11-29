@@ -10,7 +10,7 @@ export function NewDocument({ parentId, disabled = false }: { parentId: string |
   const busy = disabled || pending || creating;
   const button = parentId ? "Subdocumento" : "Nuevo documento";
   const templateForm = (
-    <form action={submitTemplate} style={{ marginTop: "0.5rem" }}>
+    <form action={submitTemplate} className="mt-2">
       <label>Plantilla{" "}
         <select name="template" required defaultValue="" disabled={busy}>
           <option value="" disabled>Elegir plantilla</option>
@@ -25,7 +25,7 @@ export function NewDocument({ parentId, disabled = false }: { parentId: string |
 
   return (
     <div>
-      <form action={submit} style={{ display: "inline" }}>
+      <form action={submit} className="inline">
         <button disabled={busy}>{button}</button>
       </form>
       {parentId ? (

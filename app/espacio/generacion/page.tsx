@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getGenerationContext } from "@/lib/generacion/context";
@@ -17,7 +18,7 @@ export default async function GenerationPage() {
   if (context.status === "anonymous") redirect("/login?next=/espacio/generacion");
 
   const back = <Link href="/espacio">← Mi espacio</Link>;
-  if (context.status !== "ready") return <>{back}<h1>Generación</h1><p>Espacio no disponible.</p></>;
+  if (context.status !== "ready") return <>{back}<PageHeader title="Generación" /><p>Espacio no disponible.</p></>;
 
   const { supabase, workspaceId, canGenerate } = context;
   const outputsRequest = supabase.from("gen_output").select("id, kind, title, body, storage_path, media_asset_id")
@@ -35,11 +36,11 @@ export default async function GenerationPage() {
   const images = await signGeneratedImages(context, outputs.data.filter((output) => output.kind === "image"));
 
   return (
-    <>
+    <div className="legacy-page">
       {back}
-      <h1>Generación</h1>
+      <PageHeader title="Generación" />
       {canGenerate && <GenerationControls owner={context.owner} credential={credential?.data ?? undefined} />}
-      <section>
+      <section className="space-y-3 rounded-card border border-border bg-card p-5 shadow-card">
         <h2>Salidas recientes</h2>
         {outputs.data.length === 0 ? <p>Aún no hay salidas disponibles.</p> : (
           <ul>{outputs.data.map((output) => {
@@ -48,10 +49,10 @@ export default async function GenerationPage() {
               <li key={output.id}>
                 <details>
                   <summary>{output.title}</summary>
-                  {output.kind === "text" && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{output.body}</p>}
+                  {output.kind === "text" && <p className="whitespace-pre-wrap wrap-anywhere">{output.body}</p>}
                   {image && (
                     // eslint-disable-next-line @next/next/no-img-element -- URL firmada de Storage.
-                    <img src={image} alt={output.title} loading="lazy" style={{ maxWidth: "min(100%, 32rem)" }} />
+                    <img src={image} alt={output.title} loading="lazy" className="max-w-full rounded-control sm:max-w-lg" />
                   )}
                   {output.kind === "image" && !image && <p>Vista previa no disponible.</p>}
                 </details>
@@ -61,11 +62,11 @@ export default async function GenerationPage() {
         )}
       </section>
       {usage && (
-        <section>
+        <section className="space-y-3 rounded-card border border-border bg-card p-5 shadow-card">
           <h2>Uso reciente</h2>
           {!usage.data.length ? <p>Aún no hay llamadas registradas.</p> : (
-            <div style={{ overflowX: "auto" }}>
-              <table cellPadding={8}>
+            <div className="table-card">
+              <table cellPadding={8} className="data-table min-w-2xl">
                 <thead><tr><th>Fecha</th><th>Proveedor</th><th>Modelo</th><th>Tipo</th>
                   <th>Tokens de entrada</th><th>Tokens de salida</th><th>Unidades</th><th>Estado</th></tr></thead>
                 <tbody>{usage.data.map((call) => (
@@ -81,6 +82,6 @@ export default async function GenerationPage() {
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }

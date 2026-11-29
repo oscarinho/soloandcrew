@@ -26,14 +26,14 @@ export default async function MediaDetailPage({ params }: { params: Promise<{ id
   ]);
 
   return (
-    <>
-      <nav aria-label="Biblioteca" style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+    <div className="legacy-page">
+      <nav aria-label="Biblioteca" className="flex flex-wrap gap-4 text-sm">
         <Link href="/espacio">← Mi espacio</Link>
         <Link href={moduleLink.href}>Volver a la biblioteca</Link>
       </nav>
-      <h1 style={{ overflowWrap: "anywhere" }}>{asset.title}</h1>
+      <h1 className="wrap-anywhere">{asset.title}</h1>
       {asset.archived_at && <p>Archivado</p>}
-      <div style={{ maxWidth: "50rem" }}>
+      <div className="max-w-[50rem]">
         <MediaPreview kind={asset.kind} title={asset.title} url={preview?.signedUrl} />
       </div>
       {download && <p><a href={download.signedUrl}>Descargar archivo</a></p>}
@@ -45,12 +45,12 @@ export default async function MediaDetailPage({ params }: { params: Promise<{ id
         />
       ) : (
         <>
-          {asset.description && <p style={{ whiteSpace: "pre-wrap" }}>{asset.description}</p>}
+          {asset.description && <p className="whitespace-pre-wrap">{asset.description}</p>}
           {asset.tags.length > 0 && <p>Etiquetas · {asset.tags.join(", ")}</p>}
         </>
       )}
       <h2>Datos de generación</h2>
-      <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(asset.generation_meta, null, 2)}</pre>
-    </>
+      <pre className="whitespace-pre-wrap wrap-anywhere">{JSON.stringify(asset.generation_meta, null, 2)}</pre>
+    </div>
   );
 }

@@ -30,22 +30,22 @@ function CredentialSettings({ credential, model, setModel }: {
   }
 
   return (
-    <section>
+    <section className="space-y-3 rounded-card border border-border bg-card p-5 shadow-card">
       <h2>Claves</h2>
       <h3>OpenAI compatible</h3>
       <p>La clave se guarda cifrada en el servidor y no se vuelve a mostrar. Quien genere en este espacio usará los créditos de esta clave.</p>
       {credential && <p>Clave actual · ••••{credential.key_last4}</p>}
       <form action={save} onSubmit={() => setDeletion("")}>
-        <fieldset disabled={saving || deleting} style={{ display: "grid", maxWidth: "32rem", gap: "0.5rem" }}>
-          <label style={{ display: "grid" }}>Clave
+        <fieldset disabled={saving || deleting} className="grid max-w-lg gap-3">
+          <label className="grid gap-1.5 text-sm font-medium">Clave
             <input name="key" type="password" autoComplete="off" spellCheck={false} required />
           </label>
-          <label style={{ display: "grid" }}>URL base
+          <label className="grid gap-1.5 text-sm font-medium">URL base
             <input name="baseUrl" type="url" list="generation-urls" defaultValue={credential?.base_url}
               placeholder={GENERATION_BASE_URLS[0]} maxLength={300} />
           </label>
           <datalist id="generation-urls">{GENERATION_BASE_URLS.map((url) => <option key={url} value={url} />)}</datalist>
-          <label style={{ display: "grid" }}>Modelo sugerido para esta sesión
+          <label className="grid gap-1.5 text-sm font-medium">Modelo sugerido para esta sesión
             <input value={model} onChange={(event) => setModel(event.target.value)} placeholder="Identificador del modelo" maxLength={80} />
           </label>
           <div>
@@ -108,14 +108,14 @@ function GenerationForm({ kind, model }: { kind: GenKind; model: string }) {
   }
 
   return (
-    <section>
+    <section className="space-y-3 rounded-card border border-border bg-card p-5 shadow-card">
       <h2>{kind === "text" ? "Generar texto" : "Generar imagen"}</h2>
       <form onSubmit={submit}>
-        <fieldset disabled={pending} style={{ display: "grid", maxWidth: "36rem", gap: "0.5rem" }}>
-          <label style={{ display: "grid" }}>Prompt
+        <fieldset disabled={pending} className="grid max-w-xl gap-3">
+          <label className="grid gap-1.5 text-sm font-medium">Prompt
             <textarea name="prompt" rows={4} maxLength={8000} required />
           </label>
-          <label style={{ display: "grid" }}>Modelo
+          <label className="grid gap-1.5 text-sm font-medium">Modelo
             <input name="model" maxLength={80} required={!model.trim()} placeholder={model || "Identificador del modelo"} />
           </label>
           {kind === "image" && (
@@ -129,11 +129,11 @@ function GenerationForm({ kind, model }: { kind: GenKind; model: string }) {
         </fieldset>
       </form>
       {output && (
-        <div style={{ maxWidth: "36rem" }}>
-          {output.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{output.text}</p>}
+        <div className="max-w-xl">
+          {output.text && <p className="whitespace-pre-wrap wrap-anywhere">{output.text}</p>}
           {output.url && (
             // eslint-disable-next-line @next/next/no-img-element -- URL firmada de Storage.
-            <img src={output.url} alt={output.title} style={{ maxWidth: "100%" }} />
+            <img src={output.url} alt={output.title} className="max-w-full rounded-control" />
           )}
           {kind === "image" && !output.url && <p>Imagen guardada. La vista previa no está disponible.</p>}
           <form onSubmit={rename}>

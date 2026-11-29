@@ -58,7 +58,7 @@ export function IdentityUpload({ kind, workspaceId, ownerId }: {
 
   return (
     <form onSubmit={upload}>
-      <label style={{ display: "block" }}>Archivo (máximo 50 MiB)
+      <label className="mb-2 grid max-w-md gap-1.5 text-sm">Archivo (máximo 50 MiB)
         <input name="file" type="file" accept={identityMimes(kind).join(",")} disabled={busy} required />
       </label>
       <button type="submit" disabled={busy}>{busy ? "Subiendo…" : "Subir archivo"}</button>

@@ -38,9 +38,9 @@ export function IdentityItem({ id, kind, label, mime }: {
   }
 
   return (
-    <li style={{ marginBottom: "1rem", overflowWrap: "anywhere" }}>
+    <li className="mb-4 wrap-anywhere">
       <strong>{label}</strong>
-      <div style={{ display: "flex", gap: "0.5rem" }}>
+      <div className="my-2 flex flex-wrap gap-2">
         {url
           ? <button type="button" disabled={pending} onClick={() => setUrl(undefined)}>Cerrar vista</button>
           : <button type="button" disabled={pending} onClick={view}>Ver archivo</button>}
@@ -48,13 +48,13 @@ export function IdentityItem({ id, kind, label, mime }: {
       </div>
       {message && <p role="status">{message}</p>}
       {url && (
-        <div style={{ maxWidth: "36rem" }}>
+        <div className="max-w-xl">
           {kind === "photo" && mime === "image/heic" && <a href={url} target="_blank" rel="noreferrer">Abrir foto HEIC</a>}
           {kind === "photo" && mime !== "image/heic" && (
             // eslint-disable-next-line @next/next/no-img-element -- URL firmada de una bóveda privada.
-            <img src={url} alt={label} style={{ maxWidth: "100%", maxHeight: "24rem" }} />
+            <img src={url} alt={label} className="max-h-96 max-w-full rounded-control" />
           )}
-          {kind === "video" && <video src={url} aria-label={label} controls style={{ width: "100%" }} />}
+          {kind === "video" && <video src={url} aria-label={label} controls className="w-full" />}
           {kind === "voice" && <audio src={url} aria-label={label} controls />}
         </div>
       )}

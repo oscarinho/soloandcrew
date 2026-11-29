@@ -1,8 +1,7 @@
+import { Input, Select, Textarea } from "@/components/ui/input";
 // Piezas compartidas de /espacio/personas (lista y ficha). Estilos simples, como app/espacio/ajustes.
 import { NAME_MAX, TEXT_MAX } from "@/lib/crm/validation";
 
-export const box = { border: "1px solid #ddd", borderRadius: 8, padding: "1rem", marginBottom: "1rem", maxWidth: 520 };
-export const field = { display: "grid", gap: "0.25rem", marginBottom: "0.75rem" };
 
 export const OK_MESSAGES: Record<string, string> = {
   empresa: "Empresa guardada.",
@@ -15,9 +14,9 @@ export const OK_MESSAGES: Record<string, string> = {
 export function Flash({ ok, error }: { ok?: string; error?: string }) {
   return (
     <>
-      {ok && OK_MESSAGES[ok] && <p role="status">{OK_MESSAGES[ok]}</p>}
+      {ok && OK_MESSAGES[ok] && <p role="status" className="notice-success">{OK_MESSAGES[ok]}</p>}
       {error && (
-        <p role="alert" style={{ color: "#b00" }}>
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}
@@ -43,36 +42,36 @@ export function ContactFields({
 }) {
   return (
     <>
-      <label style={field}>
+      <label className="field-stack">
         Nombre
-        <input name="full_name" required maxLength={NAME_MAX} defaultValue={values?.full_name} />
+        <Input name="full_name" required maxLength={NAME_MAX} defaultValue={values?.full_name} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Correo
-        <input name="email" type="email" maxLength={254} defaultValue={values?.email ?? ""} />
+        <Input name="email" type="email" maxLength={254} defaultValue={values?.email ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Teléfono
-        <input name="phone" maxLength={40} defaultValue={values?.phone ?? ""} />
+        <Input name="phone" maxLength={40} defaultValue={values?.phone ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Empresa
-        <select name="company_id" defaultValue={values?.company_id ?? ""}>
+        <Select name="company_id" defaultValue={values?.company_id ?? ""}>
           <option value="">Sin empresa</option>
           {companies.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Fuente
-        <input name="source" maxLength={200} placeholder="referido, web, evento…" defaultValue={values?.source ?? ""} />
+        <Input name="source" maxLength={200} placeholder="referido, web, evento…" defaultValue={values?.source ?? ""} />
       </label>
-      <label style={field}>
+      <label className="field-stack">
         Notas
-        <textarea name="notes" maxLength={TEXT_MAX} rows={3} defaultValue={values?.notes ?? ""} />
+        <Textarea name="notes" maxLength={TEXT_MAX} rows={3} defaultValue={values?.notes ?? ""} />
       </label>
     </>
   );
