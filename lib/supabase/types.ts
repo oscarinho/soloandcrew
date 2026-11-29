@@ -691,14 +691,14 @@ isOneToOne: false
                   ]
                 },"whiteboard": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"created_by": string | null,"id": string,"scene": Json,"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"id": string,"scene": NonNullable<Json>,"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"scene"?: Json,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id": string
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"scene"?: NonNullable<Json>,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"scene"?: Json,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"scene"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id"?: string
                   }
                   Relationships: [
                     {

@@ -53,7 +53,7 @@ function asUser(sub: string, agentGrantId?: string): Db {
   });
 }
 
-function scene(label: string): Json {
+function scene(label: string): NonNullable<Json> {
   return { elements: [{ id: label, type: "rectangle", version: 1 }], appState: { viewBackgroundColor: "#ffffff" }, files: {} };
 }
 
@@ -213,8 +213,8 @@ describe.skipIf(!hasDb)("W1 · pizarra", () => {
     const owner = asUser(USER.owner);
     const id = await whiteboard(owner);
     for (const bad of [{ appState: {}, files: {} }, { elements: {}, appState: {}, files: {} }, { elements: [], appState: [], files: {} }, [], "texto"]) {
-      expect((await owner.from("whiteboard").insert({ workspace_id: WS, title: "Mala", scene: bad as Json })).error?.code).toBe("23514");
-      expect((await owner.from("whiteboard").update({ scene: bad as Json }).eq("id", id)).error?.code).toBe("23514");
+      expect((await owner.from("whiteboard").insert({ workspace_id: WS, title: "Mala", scene: bad as NonNullable<Json> })).error?.code).toBe("23514");
+      expect((await owner.from("whiteboard").update({ scene: bad as NonNullable<Json> }).eq("id", id)).error?.code).toBe("23514");
     }
     const huge = { elements: [{ id: "x", text: "a".repeat(5 * 1024 * 1024 + 1024) }], appState: {}, files: {} };
     expect((await owner.rpc("save_whiteboard", { p_id: id, p_expected_version: 1, p_scene: huge })).error?.code).toBe("23514");
