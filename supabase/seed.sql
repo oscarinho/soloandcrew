@@ -120,3 +120,47 @@ insert into public.opportunity (id, workspace_id, contact_id, company_id, title,
 
 insert into public.interaction (id, workspace_id, contact_id, opportunity_id, channel, summary, outcome, evidence_type, created_by) values
   ('00000000-0000-0000-0000-000000000231', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000221', 'videollamada', 'Revisamos el alcance del rediseño', 'Envía propuesta el lunes', 'observed', '00000000-0000-0000-0000-0000000000a1');
+
+-- C3b: tareas. UUIDs fijos (forma 00000000-0000-0000-0000-000000000NNN). Fechas
+-- relativas a current_date para que Hoy siempre tenga vencidas, de hoy y futuras.
+--   0241  vencida (hace 2 días), contacto 0211 → empresa 0201
+--   0242  de hoy, contacto 0212 → empresa 0202
+--   0243  futura (en 3 días), contacto 0211 y oportunidad 0221 → empresa 0201
+--   0244  asignada al contractor CRM (membresía …00c5), sin empresa, mañana
+insert into public.task (id, workspace_id, title, status, due_on, contact_id, opportunity_id, assignee_membership_id, created_by) values
+  ('00000000-0000-0000-0000-000000000241', '00000000-0000-0000-0000-0000000000b1', 'Llamar a Ana por la propuesta', 'pendiente', current_date - 2, '00000000-0000-0000-0000-000000000211', null, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000242', '00000000-0000-0000-0000-0000000000b1', 'Enviar presupuesto a Bruno', 'en_curso', current_date, '00000000-0000-0000-0000-000000000212', null, '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000243', '00000000-0000-0000-0000-0000000000b1', 'Revisar avance del rediseño', 'pendiente', current_date + 3, '00000000-0000-0000-0000-000000000211', '00000000-0000-0000-0000-000000000221', null, '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000244', '00000000-0000-0000-0000-0000000000b1', 'Preparar bocetos internos', 'pendiente', current_date + 1, null, null, '00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000a1');
+
+-- B1a: brand kit. UUID fijo (forma 00000000-0000-0000-0000-000000000NNN):
+--   0301  versión 1 aprobada del workspace …00b1 (aprobada por el owner …00a1).
+--         Sin borrador: las pruebas de B1a crean el suyo en un workspace aparte.
+insert into public.brand_kit_version (
+  id, workspace_id, version, status, colors, fonts, voice, voice_examples, avoid,
+  created_by, approved_by, approved_at
+) values (
+  '00000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-0000000000b1', 1, 'aprobada',
+  '[{"name":"Primario","hex":"#1F4E79"},{"name":"Acento","hex":"#F2A541"}]',
+  '{"heading":"Georgia","body":"Inter"}',
+  'Cercana y directa. Tuteamos y vamos al grano.',
+  '{"Te cuento en dos líneas qué cambia.","Listo, ya está en tu bandeja."}',
+  '{"jerga técnica","promesas que no podemos cumplir"}',
+  '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', now()
+);
+
+-- E1: piezas de contenido. UUIDs fijos (forma 00000000-0000-0000-0000-000000000NNN).
+-- planned_for relativo a now() para que siempre aparezcan en Calendario y Hoy.
+--   0401  idea, sin fecha, sin empresa
+--   0402  en revisión, empresa 0201 (la ve el contractor CRM …00c5 y el viewer), en 2 días
+--   0403  aprobada por el owner …00a1, sin empresa, mañana
+insert into public.content_piece (
+  id, workspace_id, title, body, channel, status, planned_for, timezone, company_id,
+  approved_by, approved_at, created_by
+) values
+  ('00000000-0000-0000-0000-000000000401', '00000000-0000-0000-0000-0000000000b1', 'Idea: lo que aprendimos este mes', '', 'linkedin', 'idea',
+   null, 'America/Guayaquil', null, null, null, '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000402', '00000000-0000-0000-0000-0000000000b1', 'Caso: rediseño de marca', 'Te cuento en dos líneas qué cambió en la marca de nuestro cliente.', 'linkedin', 'revision',
+   now() + interval '2 days', 'America/Guayaquil', '00000000-0000-0000-0000-000000000201', null, null, '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-000000000403', '00000000-0000-0000-0000-0000000000b1', 'Anuncio: nuevo servicio', 'Listo, ya está disponible nuestro nuevo servicio de mantenimiento web.', 'instagram', 'aprobado',
+   now() + interval '1 day', 'America/Guayaquil', null, '00000000-0000-0000-0000-0000000000a1', now(), '00000000-0000-0000-0000-0000000000a1');

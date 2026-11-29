@@ -56,7 +56,7 @@ jobs:
       # Solo lo necesario: Postgres, Auth, REST y gateway. Sin Studio, Realtime,
       # Storage, funciones edge, logs ni correo (más rápido y sin imágenes de más).
       - name: Start Supabase
-        run: supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,studio,mailpit,supavisor
+        run: supabase start -x realtime,imgproxy,edge-runtime,logflare,vector,studio,mailpit,supavisor
 
       # Reaplica TODAS las migraciones desde cero y el seed. Falla si alguna rompe.
       - name: Reset database (migrations + seed)

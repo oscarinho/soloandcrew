@@ -115,6 +115,26 @@ isOneToOne: false
       referencedColumns: ["workspace_id","id"]
     }
                   ]
+                },"brand_kit_version": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"avoid": (string)[],"colors": NonNullable<Json>,"created_at": string,"created_by": string | null,"fonts": NonNullable<Json>,"id": string,"logo_paths": (string)[],"status": string,"updated_at": string,"version": number,"voice": string | null,"voice_examples": (string)[],"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"avoid"?: (string)[],"colors"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"fonts"?: NonNullable<Json>,"id"?: string,"logo_paths"?: (string)[],"status"?: string,"updated_at"?: string,"version"?: number,"voice"?: string | null,"voice_examples"?: (string)[],"workspace_id": string
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"avoid"?: (string)[],"colors"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"fonts"?: NonNullable<Json>,"id"?: string,"logo_paths"?: (string)[],"status"?: string,"updated_at"?: string,"version"?: number,"voice"?: string | null,"voice_examples"?: (string)[],"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "brand_kit_version_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"change_proposal": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
@@ -197,6 +217,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "workspace"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"content_piece": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"body": string,"channel": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"opportunity_id": string | null,"planned_for": string | null,"published_at": string | null,"published_url": string | null,"status": Database["public"]['Enums']["content_status"],"timezone": string,"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "content_piece_workspace_id_company_id_fkey"
+      columns: ["workspace_id","company_id"]
+isOneToOne: false
+      referencedRelation: "company"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "content_piece_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "content_piece_workspace_id_opportunity_id_fkey"
+      columns: ["workspace_id","opportunity_id"]
+isOneToOne: false
+      referencedRelation: "opportunity"
+      referencedColumns: ["workspace_id","id"]
     }
                   ]
                 },"interaction": {
@@ -317,6 +369,50 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"task": {
+                  Row: {
+                    "assignee_membership_id": string | null,"company_id": string | null,"completed_at": string | null,"contact_id": string | null,"created_at": string,"created_by": string | null,"due_on": string | null,"id": string,"notes": string | null,"opportunity_id": string | null,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_workspace_id_assignee_membership_id_fkey"
+      columns: ["workspace_id","assignee_membership_id"]
+isOneToOne: false
+      referencedRelation: "membership"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "task_workspace_id_company_id_fkey"
+      columns: ["workspace_id","company_id"]
+isOneToOne: false
+      referencedRelation: "company"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "task_workspace_id_contact_id_fkey"
+      columns: ["workspace_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contact"
+      referencedColumns: ["workspace_id","id"]
+    },{
+      foreignKeyName: "task_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_workspace_id_opportunity_id_fkey"
+      columns: ["workspace_id","opportunity_id"]
+isOneToOne: false
+      referencedRelation: "opportunity"
+      referencedColumns: ["workspace_id","id"]
+    }
+                  ]
                 },"workspace": {
                   Row: {
                     "created_at": string,"created_by": string,"id": string,"name": string,"updated_at": string
@@ -337,8 +433,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "can_access":
+            "approve_brand_kit":
+{ Args: { "p_version": string }; Returns: number
+                           },
+"approve_content_piece":
+{ Args: { "p_piece": string }; Returns: Database["public"]['Enums']["content_status"]
+                           },
+"can_access":
 { Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
+                           },
+"create_personal_token":
+{ Args: { "p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
                            },
 "create_workspace":
 { Args: { "p_name": string }; Returns: string
@@ -351,10 +456,22 @@ isOneToOne: false
                            },
 "is_member":
 { Args: { "ws": string }; Returns: boolean
+                           },
+"log_interaction":
+{ Args: { "p_complete_task"?: string,"p_contact": string,"p_evidence": string,"p_next_due"?: string,"p_next_title"?: string,"p_opportunity"?: string,"p_outcome": string,"p_stage"?: Database["public"]['Enums']["opportunity_stage"],"p_summary": string }; Returns: Json
+                           },
+"mcp_get_context":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"mcp_get_today":
+{ Args: { "p_date"?: string,"p_token": string }; Returns: Json
+                           },
+"mcp_list_follow_ups":
+{ Args: { "p_due_before"?: string,"p_token": string }; Returns: Json
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","evidence_type": "observed"|"self_reported"|"measured","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project"
+            "actor_type": "person"|"agent","content_status": "idea"|"borrador"|"revision"|"aprobado"|"publicado","evidence_type": "observed"|"self_reported"|"measured","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project","task_status": "pendiente"|"en_curso"|"hecho"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -470,7 +587,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"evidence_type": ["observed", "self_reported", "measured"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"]
+            "actor_type": ["person", "agent"],"content_status": ["idea", "borrador", "revision", "aprobado", "publicado"],"evidence_type": ["observed", "self_reported", "measured"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"],"task_status": ["pendiente", "en_curso", "hecho"]
           }
         }
 } as const
