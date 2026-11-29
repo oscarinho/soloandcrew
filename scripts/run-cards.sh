@@ -21,7 +21,7 @@ if [ -z "${RUN_CARDS_COPY:-}" ]; then
   mkdir -p .agent-logs
   cp "$0" .agent-logs/run-cards.running.sh && RUN_CARDS_COPY=1 exec bash .agent-logs/run-cards.running.sh "$@"
 fi
-CARDS="${CARDS:-U1 C1 C2 C3b C4 M1a M1b B1a B1b K1 E1 P1 I1}"
+CARDS="${CARDS:-W1 E2 O7}"
 REVIEW_ROUNDS="${REVIEW_ROUNDS:-1}"   # rondas revisión -> corrección por tarjeta
 FIX_ATTEMPTS="${FIX_ATTEMPTS:-2}"     # correcciones si falla la verificación local
 CI_ATTEMPTS="${CI_ATTEMPTS:-3}"       # correcciones si CI queda en rojo
@@ -46,10 +46,12 @@ branch_of() { case "$1" in
   M1a) echo card/M1a-tokens-personales;; M1b) echo card/M1b-servidor-mcp;;
   B1a) echo card/B1a-brand-kit-esquema;; B1b) echo card/B1b-brand-kit-ui;;
   K1) echo card/K1-calendario;; E1) echo card/E1-piezas-de-contenido;; P1) echo card/P1-paginas;;
-  I1) echo card/I1-importar-contactos-csv;; *) echo "";; esac; }
+  I1) echo card/I1-importar-contactos-csv;;
+  W1) echo card/W1-pizarra;; E2) echo card/E2-editor-de-diseno;;
+  O7) echo card/O7-integracion-modulos;; *) echo "";; esac; }
 dep_of() { case "$1" in
   C1) echo U1;; C2) echo C1;; C3b) echo C2;; C4) echo C3b;; M1a) echo C3b;; M1b) echo M1a;;
-  B1a) echo M1a;; B1b) echo B1a;; K1) echo C3b;; E1) echo K1;; P1) echo C1;; I1) echo C2;; *) echo "";; esac; }
+  B1a) echo M1a;; B1b) echo B1a;; K1) echo C3b;; E1) echo K1;; P1) echo C1;; I1) echo C2;; E2) echo W1;; O7) echo E2;; *) echo "";; esac; }
 title_of() { case "$1" in
   U1) echo "[U1] Portada, navegación del espacio y perfil editable";;
   C1) echo "[C1] CRM: esquema, RLS y pruebas";; C2) echo "[C2] CRM: pantallas de Personas";;
@@ -58,6 +60,9 @@ title_of() { case "$1" in
   B1a) echo "[B1a] Brand kit: esquema, Storage y RLS";; B1b) echo "[B1b] Brand kit: pantalla Marca";;
   K1) echo "[K1] Calendario propio y descarga .ics";; E1) echo "[E1] Piezas de contenido con aprobación";;
   P1) echo "[P1] Páginas con búsqueda y etiquetas";; I1) echo "[I1] Importar contactos desde CSV";;
+  W1) echo "[W1] Pizarra infinita con Excalidraw";;
+  E2) echo "[E2] Editor de diseño con Konva";;
+  O7) echo "[O7] Integración de módulos en la navegación";;
   *) echo "[$1]";; esac; }
 spec_of() { echo "docs/specs/$1-*.md"; }
 impl_model_of() { echo "${IMPL_MODEL:-sonnet}"; }
