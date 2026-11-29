@@ -13,7 +13,7 @@ export function AppShell({ workspaceName, displayName, children }: {
   const initial = Array.from(displayName.trim())[0]?.toLocaleUpperCase("es");
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:bg-sidebar">
       <a href="#contenido-principal" className="sr-only z-50 rounded-control bg-card p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Ir al contenido
       </a>
@@ -21,7 +21,7 @@ export function AppShell({ workspaceName, displayName, children }: {
         <div className="mb-8 px-2"><Brand /></div>
         <EspacioNav />
       </aside>
-      <div className="min-w-0">
+      <div className="min-w-0 bg-background">
         <header className="sticky top-0 z-20 border-b border-border bg-card/95">
           <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-7 lg:px-9">
             <div className="flex min-w-0 flex-1 items-center gap-3">
