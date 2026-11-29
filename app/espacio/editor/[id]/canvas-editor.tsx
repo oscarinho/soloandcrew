@@ -445,7 +445,7 @@ export function CanvasEditor({ id, workspaceId, title: initialTitle, document: i
           {readOnly && <p className="text-sm text-muted-foreground">Puedes ver este diseño y descargar su JSON, pero no editarlo.</p>}
         </aside>
 
-        <div ref={box} className="flex min-w-0 justify-center overflow-hidden rounded-card border border-border bg-muted p-3">
+        <div ref={box} className="canvas-boundary flex min-w-0 justify-center overflow-hidden rounded-card border border-border bg-muted p-3">
           {scale > 0 && (
             <Stage width={doc.width * scale} height={doc.height * scale} scaleX={scale} scaleY={scale} listening={editable}
               onMouseDown={(event) => { if (event.target === event.target.getStage() || event.target.name() === "background") setSelectedId(null); }}
