@@ -31,8 +31,8 @@ export async function saveGeneratedImage(context: GenerationContext, input: {
   const path = `${workspaceId}/${id}/imagen.${input.mime === "image/png" ? "png" : "jpg"}`;
   const ids = { p_workspace: workspaceId, p_id: id };
 
-  // TODO(O7): conectar con media_asset mediante FK cuando X1 esté establecido.
-  // El RPC detecta la tabla en el catálogo e inserta las fichas con la RLS del usuario.
+  // El RPC inserta gen_output y su media_asset (origin = 'generated') con la RLS del usuario;
+  // la FK diferible gen_output_media_asset_fkey (O7) los une. Sin X1 en el entorno, usa gen-output.
   const { data: bucketId, error: recordError } = await supabase.rpc("gen_record_image", {
     ...ids, p_model: input.model, p_title: title, p_mime: input.mime, p_bytes: bytes.length,
     p_meta: { prompt: input.prompt, model: input.model, size: input.size },

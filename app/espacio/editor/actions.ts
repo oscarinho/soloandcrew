@@ -160,7 +160,7 @@ export async function startExport(designId: string, format: ExportFormat): Promi
     }
     if (!isMissingTable(probe.error.code)) return { bucket: "", path: "", error: "No se pudo consultar la Biblioteca." };
   }
-  // TODO(O7): conectar con media_asset
+  // Contractor (la RLS de media_asset solo deja escribir a owner y employee) o entorno sin X1.
   return { bucket: DESIGN_BUCKET, path: `${context.workspaceId}/${designId}/export-${crypto.randomUUID()}.${format}` };
 }
 

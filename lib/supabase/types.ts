@@ -416,6 +416,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "gen_output_media_asset_fkey"
+      columns: ["workspace_id","media_asset_id"]
+isOneToOne: false
+      referencedRelation: "media_asset"
+      referencedColumns: ["workspace_id","id"]
+    },{
       foreignKeyName: "gen_output_workspace_id_fkey"
       columns: ["workspace_id"]
 isOneToOne: false

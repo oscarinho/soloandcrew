@@ -89,9 +89,9 @@ describe("W1 · validación y navegación", () => {
     expect(isExpectedVersion(1.5)).toBe(false);
   });
 
-  it("Pizarra está lista en la barra lateral, antes de Aprobaciones", () => {
+  it("Pizarra está lista en la barra lateral, después del Editor (orden de O7)", () => {
     const hrefs = NAV_SECTIONS.map((section) => section.href);
-    expect(hrefs.indexOf("/espacio/pizarra")).toBe(hrefs.indexOf("/aprobaciones") - 1);
+    expect(hrefs.indexOf("/espacio/pizarra")).toBe(hrefs.indexOf("/espacio/editor") + 1);
     expect(NAV_SECTIONS.find((section) => section.href === "/espacio/pizarra")?.ready).toBe(true);
     expect(activeSectionHref("/espacio/pizarra/00000000-0000-0000-0000-0000000000b1")).toBe("/espacio/pizarra");
   });
