@@ -15,8 +15,9 @@ import { contactNames, crmPermissions, currentRole, searchContacts } from "@/lib
 import { normalizeSearchTerm, SEARCH_MAX } from "@/lib/crm/search";
 import { addDays, dueBucket, todayIn, formatDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
+import { parseMetrics } from "@/lib/tasks/metrics";
 import { opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRow } from "@/lib/tasks/queries";
-import { DoneButton, TaskFlash, TaskMeta } from "./tareas/ui";
+import { DoneButton, TaskFlash, TaskMeta, WipWarning } from "./tareas/ui";
 
 type Props = { searchParams: Promise<{ ok?: string; error?: string; contacto?: string }> };
 
@@ -54,7 +55,7 @@ async function Hoy({ searchParams }: Props) {
 
   const today = todayIn(profile?.timezone);
   const pieceBounds = zonedDayBounds(today, addDays(today, 7), safeTimezone(profile?.timezone));
-  const [dated, undated, role, pieces] = await Promise.all([
+  const [dated, undated, role, pieces, metrics] = await Promise.all([
     supabase
       .from("task")
       .select(TASK_COLUMNS)
@@ -81,6 +82,7 @@ async function Hoy({ searchParams }: Props) {
       .lt("planned_for", pieceBounds.end)
       .order("planned_for")
       .limit(TASK_LIMIT),
+    supabase.rpc("task_metrics", { p_workspace: workspaceId }),
   ]);
   const tasks: TaskRow[] = dated.data ?? [];
   const plannedPieces: { id: string; title: string; status: ContentStatus; planned_for: string | null }[] =
@@ -105,6 +107,7 @@ async function Hoy({ searchParams }: Props) {
   return (
     <>
       <PageHeader title="Hoy" description={<time dateTime={today}>{formatDay(today)}</time>} />
+      <WipWarning wip={parseMetrics(metrics.data)?.wip} showLink />
       <TaskFlash ok={sp.ok} error={sp.error} />
       {dated.error && <ErrorState />}
 

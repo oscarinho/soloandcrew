@@ -11,10 +11,11 @@ import { redirect } from "next/navigation";
 import { contactNames, crmPermissions, currentRole } from "@/lib/crm/queries";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
+import { parseMetrics } from "@/lib/tasks/metrics";
 import { memberOptions, opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRow } from "@/lib/tasks/queries";
-import { parseTaskStatus, TASK_STATUS_LABEL, TASK_STATUSES } from "@/lib/tasks/validation";
+import { parseTaskStatus, TASK_STATUS_LABEL, TASK_STATUSES, type TaskValue } from "@/lib/tasks/validation";
 import { createTask, updateTask } from "./actions";
-import { StatusForm, TaskFields, TaskFlash, TaskMeta } from "./ui";
+import { StatusForm, TaskFields, TaskFlash, TaskMeta, TaskValueBadge, WipWarning } from "./ui";
 
 type Params = {
   estado?: string;
@@ -28,6 +29,7 @@ type Params = {
 };
 
 type Props = { searchParams: Promise<Params> };
+type TaskWithValue = TaskRow & { value_tag: TaskValue | null };
 
 export default function TareasPage(props: Props) {
   return (
@@ -73,11 +75,11 @@ async function Tareas({ searchParams }: Props) {
 
   let query = supabase.from("task").select(TASK_COLUMNS).eq("workspace_id", workspaceId);
   if (estado && vista === "lista") query = query.eq("status", estado);
-  const { data, error } = await query
-    .order("due_on", { ascending: true, nullsFirst: false })
-    .order("created_at")
-    .limit(TASK_LIMIT);
-  const tasks: TaskRow[] = data ?? [];
+  const [{ data, error }, metrics] = await Promise.all([
+    query.order("due_on", { ascending: true, nullsFirst: false }).order("created_at").limit(TASK_LIMIT),
+    supabase.rpc("task_metrics", { p_workspace: workspaceId }),
+  ]);
+  const tasks: TaskWithValue[] = data ?? [];
 
   const [members, cNames, oTitles, editing] = await Promise.all([
     creating || editId ? memberOptions(supabase, workspaceId) : Promise.resolve([]),
@@ -89,7 +91,7 @@ async function Tareas({ searchParams }: Props) {
           .select(TASK_COLUMNS)
           .eq("id", editId)
           .maybeSingle()
-          .then((r) => r.data as TaskRow | null)
+          .then((r) => r.data as TaskWithValue | null)
       : Promise.resolve(null),
   ]);
   const linkLabel = (t: TaskRow) =>
@@ -98,6 +100,8 @@ async function Tareas({ searchParams }: Props) {
   return (
     <>
       <TaskFlash ok={sp.ok} error={sp.error} />
+      <WipWarning wip={parseMetrics(metrics.data)?.wip} />
+      <p className="mb-4"><Link href="/espacio/tareas/indicadores">Ver indicadores</Link></p>
 
       <Tabs aria-label="Filtros de tareas" className="mb-4">
         <span>
@@ -167,6 +171,7 @@ async function Tareas({ searchParams }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="wrap-anywhere">{t.title}</strong>
                   <Badge>{TASK_STATUS_LABEL[t.status]}</Badge>
+                  <TaskValueBadge value={t.value_tag} />
                 </div>
                 <div className="mt-0.5 text-sm text-muted-foreground"><TaskMeta task={t} linkLabel={linkLabel(t)} /></div>
               </div>
@@ -191,7 +196,10 @@ async function Tareas({ searchParams }: Props) {
                 </h2>
                 {items.map((t) => (
                   <Card key={t.id} className="space-y-1 p-3 text-sm">
-                    <strong>{t.title}</strong>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong>{t.title}</strong>
+                      <TaskValueBadge value={t.value_tag} />
+                    </div>
                     <div className="text-sm text-muted-foreground"><TaskMeta task={t} linkLabel={linkLabel(t)} /></div>
                     {perms.canWrite && (
                       <div className="mt-2 flex flex-wrap items-center gap-2">

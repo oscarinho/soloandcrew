@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 // Piezas compartidas de tareas (Hoy, /espacio/tareas y fichas). Estilos simples.
@@ -5,7 +6,8 @@ import Link from "next/link";
 import { NAME_MAX, TEXT_MAX } from "@/lib/crm/validation";
 import { formatDay } from "@/lib/dates";
 import { taskLinkHref, type TaskRow } from "@/lib/tasks/queries";
-import { TASK_STATUS_LABEL, TASK_STATUSES } from "@/lib/tasks/validation";
+import { wipState, type TaskMetrics } from "@/lib/tasks/metrics";
+import { TASK_STATUS_LABEL, TASK_STATUSES, TASK_VALUE_LABEL, TASK_VALUES, type TaskValue } from "@/lib/tasks/validation";
 import { setTaskStatus } from "./actions";
 
 export const TASK_OK: Record<string, string> = {
@@ -28,12 +30,32 @@ export function TaskFlash({ ok, error }: { ok?: string; error?: string }) {
   );
 }
 
+export function WipWarning({
+  wip,
+  showLink = false,
+}: {
+  wip: TaskMetrics["wip"] | undefined;
+  showLink?: boolean;
+}) {
+  if (!wip || wipState(wip.in_progress, wip.limit) !== "excedido") return null;
+  return (
+    <p role="status" className="mb-4 text-sm">
+      Tienes {wip.in_progress} tareas en curso (tu límite es {wip.limit}).{" "}
+      {showLink && <Link href="/espacio/tareas/indicadores">Ver indicadores</Link>}
+    </p>
+  );
+}
+
+export function TaskValueBadge({ value }: { value: TaskValue | null }) {
+  return value && <Badge>{TASK_VALUE_LABEL[value]}</Badge>;
+}
+
 export function TaskFields({
   members,
   values,
 }: {
   members: { id: string; label: string }[];
-  values?: Pick<TaskRow, "title" | "notes" | "status" | "due_on" | "assignee_membership_id">;
+  values?: Pick<TaskRow, "title" | "notes" | "status" | "due_on" | "assignee_membership_id"> & { value_tag: TaskValue | null };
 }) {
   return (
     <>
@@ -52,6 +74,15 @@ export function TaskFields({
             <option key={s} value={s}>
               {TASK_STATUS_LABEL[s]}
             </option>
+          ))}
+        </Select>
+      </label>
+      <label className="field-stack">
+        Valor
+        <Select name="value_tag" defaultValue={values?.value_tag ?? ""}>
+          <option value="">Sin valor</option>
+          {TASK_VALUES.map((tag) => (
+            <option key={tag} value={tag}>{TASK_VALUE_LABEL[tag]}</option>
           ))}
         </Select>
       </label>

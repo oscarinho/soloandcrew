@@ -7,7 +7,7 @@ import type { TaskStatus } from "./validation";
 type Db = SupabaseClient<Database>;
 
 export const TASK_COLUMNS =
-  "id, title, notes, status, due_on, assignee_membership_id, contact_id, opportunity_id, company_id, completed_at";
+  "id, title, notes, status, due_on, assignee_membership_id, contact_id, opportunity_id, company_id, completed_at, started_at, value_tag";
 
 export type TaskRow = {
   id: string;

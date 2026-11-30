@@ -16,6 +16,11 @@ export async function saveProfile(formData: FormData) {
   if (!name.ok) back({ error: name.error });
   const tz = validateTimezone(formData.get("timezone"));
   if (!tz.ok) back({ error: tz.error });
+  const rawLimit = formData.get("wip_limit");
+  const wipLimit = typeof rawLimit === "string" && /^\d{1,2}$/.test(rawLimit) ? Number(rawLimit) : NaN;
+  if (!Number.isInteger(wipLimit) || wipLimit < 1 || wipLimit > 20) {
+    back({ error: "El límite de tareas en curso debe ser un entero entre 1 y 20." });
+  }
 
   const supabase = await createClient();
   const {
@@ -25,7 +30,10 @@ export async function saveProfile(formData: FormData) {
 
   const { error } = await supabase
     .from("profile")
-    .upsert({ user_id: user.id, display_name: name.value, timezone: tz.value }, { onConflict: "user_id" });
+    .upsert(
+      { user_id: user.id, display_name: name.value, timezone: tz.value, wip_limit: wipLimit },
+      { onConflict: "user_id" },
+    );
   if (error) back({ error: "No se pudo guardar tu perfil." });
 
   revalidatePath("/espacio", "layout");

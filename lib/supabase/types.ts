@@ -685,28 +685,28 @@ isOneToOne: false
                   ]
                 },"profile": {
                   Row: {
-                    "created_at": string,"display_name": string,"timezone": string,"updated_at": string,"user_id": string
+                    "created_at": string,"display_name": string,"timezone": string,"updated_at": string,"user_id": string,"wip_limit": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"display_name": string,"timezone"?: string,"updated_at"?: string,"user_id": string,"wip_limit"?: number
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"display_name"?: string,"timezone"?: string,"updated_at"?: string,"user_id"?: string,"wip_limit"?: number
                   }
                   Relationships: [
                     
                   ]
                 },"task": {
                   Row: {
-                    "assignee_membership_id": string | null,"company_id": string | null,"completed_at": string | null,"contact_id": string | null,"created_at": string,"created_by": string | null,"due_on": string | null,"id": string,"notes": string | null,"opportunity_id": string | null,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"workspace_id": string
+                    "assignee_membership_id": string | null,"company_id": string | null,"completed_at": string | null,"contact_id": string | null,"created_at": string,"created_by": string | null,"due_on": string | null,"id": string,"notes": string | null,"opportunity_id": string | null,"started_at": string | null,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"value_tag": Database["public"]['Enums']["task_value"] | null,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"workspace_id": string
+                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"value_tag"?: Database["public"]['Enums']["task_value"] | null,"workspace_id": string
                   }
                   Update: {
-                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "assignee_membership_id"?: string | null,"company_id"?: string | null,"completed_at"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"opportunity_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"value_tag"?: Database["public"]['Enums']["task_value"] | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -888,10 +888,13 @@ isOneToOne: false
                            },
 "set_member_role":
 { Args: { "p_membership": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
+                           },
+"task_metrics":
+{ Args: { "p_weeks"?: number,"p_workspace": string }; Returns: Json
                            }
           }
           Enums: {
-            "actor_type": "person"|"agent","content_status": "idea"|"borrador"|"revision"|"aprobado"|"publicado","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project","task_status": "pendiente"|"en_curso"|"hecho"
+            "actor_type": "person"|"agent","content_status": "idea"|"borrador"|"revision"|"aprobado"|"publicado","evidence_type": "observed"|"self_reported"|"measured","gen_kind": "text"|"image","gen_provider": "openai_compatible"|"anthropic"|"xai"|"google"|"elevenlabs","identity_kind": "photo"|"video"|"voice","identity_purpose": "avatar_visual"|"voice_clone"|"reference_only","invitation_status": "pending"|"accepted"|"revoked"|"expired","media_kind": "image"|"video"|"audio","media_origin": "uploaded"|"generated"|"imported","member_role": "owner"|"employee"|"contractor"|"viewer","membership_status": "invited"|"active"|"revoked","opportunity_stage": "contacto"|"conversacion"|"propuesta"|"ganada"|"perdida","proposal_status": "pending"|"approved"|"rejected","resource_type": "client"|"project","task_status": "pendiente"|"en_curso"|"hecho","task_value": "vende"|"construye"|"mantiene"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1007,7 +1010,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "actor_type": ["person", "agent"],"content_status": ["idea", "borrador", "revision", "aprobado", "publicado"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"],"task_status": ["pendiente", "en_curso", "hecho"]
+            "actor_type": ["person", "agent"],"content_status": ["idea", "borrador", "revision", "aprobado", "publicado"],"evidence_type": ["observed", "self_reported", "measured"],"gen_kind": ["text", "image"],"gen_provider": ["openai_compatible", "anthropic", "xai", "google", "elevenlabs"],"identity_kind": ["photo", "video", "voice"],"identity_purpose": ["avatar_visual", "voice_clone", "reference_only"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"media_kind": ["image", "video", "audio"],"media_origin": ["uploaded", "generated", "imported"],"member_role": ["owner", "employee", "contractor", "viewer"],"membership_status": ["invited", "active", "revoked"],"opportunity_stage": ["contacto", "conversacion", "propuesta", "ganada", "perdida"],"proposal_status": ["pending", "approved", "rejected"],"resource_type": ["client", "project"],"task_status": ["pendiente", "en_curso", "hecho"],"task_value": ["vende", "construye", "mantiene"]
           }
         }
 } as const
