@@ -65,6 +65,9 @@ jobs:
       - name: Lint SQL functions
         run: supabase db lint --fail-on error
 
+      - name: Privilegios (pgTAP)
+        run: supabase test db
+
       - name: Generate types and check they are committed
         run: |
           supabase gen types typescript --schema public > lib/supabase/types.ts

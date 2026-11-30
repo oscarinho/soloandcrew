@@ -42,6 +42,9 @@ Variables: `.env.example` documenta `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SU
 
 - Cambios de esquema solo con `supabase migration new`. No edites una migración ya fusionada.
 - Toda tabla con datos de usuario lleva RLS. Funciones comunes: `is_member`, `has_role`, `can_access`.
+- Toda función nueva necesita `GRANT EXECUTE` explícito a `authenticated` (desde S1 nacen sin permisos) y nunca a `anon`, salvo `mcp_*` por token, que debe añadirse a la lista de `supabase/tests/privilegios.sql`.
+- `security definer` siempre con `set search_path = ''` y comprobación de membresía activa y rol dentro de la función.
+- Migraciones con el timestamp que pone `supabase migration new`, sin fechas futuras; `db push` sin `--include-all`.
 - Tras cambiar el esquema, regenera y sube `lib/supabase/types.ts`.
 - Roles: `owner`, `employee`, `contractor` (freelancer o proveedor, solo clientes o proyectos asignados), `viewer` (solo lectura). Estado de membresía: `invited`, `active`, `revoked`.
 - Un agente actúa en nombre de un miembro (`agent_grant.on_behalf_of`) y nunca puede más que ese miembro ni más que su concesión.
