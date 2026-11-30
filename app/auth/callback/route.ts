@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { ensureWorkspace } from "@/lib/auth/workspace";
+import { isInvitationPath } from "@/lib/equipo/validation";
 import { defaultDisplayName } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,8 +22,12 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) return toLogin(request, "No se pudo completar el inicio de sesión.");
 
-  const ws = await ensureWorkspace(supabase, data.user);
-  if (!ws.ok) return toLogin(request, ws.error);
+  // N5: quien llega por una invitación no recibe espacio propio; la aceptación
+  // crea su membresía en el espacio que lo invitó.
+  if (!isInvitationPath(next)) {
+    const ws = await ensureWorkspace(supabase, data.user);
+    if (!ws.ok) return toLogin(request, ws.error);
+  }
 
   // Perfil inicial (U1) si aún no existe. Sin sobrescribir uno ya editado.
   // Un fallo aquí no bloquea el login: Ajustes lo crea al guardar.

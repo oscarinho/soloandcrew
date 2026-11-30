@@ -775,7 +775,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_brand_kit":
+            "accept_invitation":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"approve_brand_kit":
 { Args: { "p_version": string }; Returns: number
                            },
 "approve_content_piece":
@@ -789,6 +792,9 @@ isOneToOne: false
                            },
 "can_access":
 { Args: { "rid": string,"rtype": Database["public"]['Enums']["resource_type"],"ws": string }; Returns: boolean
+                           },
+"create_invitation":
+{ Args: { "p_email": string,"p_role": Database["public"]['Enums']["member_role"],"p_workspace": string }; Returns: string
                            },
 "create_personal_token":
 { Args: { "p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
@@ -850,6 +856,12 @@ isOneToOne: false
 "mcp_list_follow_ups":
 { Args: { "p_due_before"?: string,"p_token": string }; Returns: Json
                            },
+"revoke_invitation":
+{ Args: { "p_invitation": string }; Returns: undefined
+                           },
+"revoke_member":
+{ Args: { "p_membership": string }; Returns: undefined
+                           },
 "save_design":
 { Args: { "p_document": Json,"p_expected_version": number,"p_id": string,"p_title": string }; Returns: number
                            },
@@ -858,6 +870,9 @@ isOneToOne: false
                            },
 "save_whiteboard":
 { Args: { "p_expected_version": number,"p_id": string,"p_scene": Json }; Returns: number
+                           },
+"set_member_role":
+{ Args: { "p_membership": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
                            }
           }
           Enums: {
