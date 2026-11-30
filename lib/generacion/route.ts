@@ -1,10 +1,28 @@
-import { getGenerationContext } from "./context";
-import { generationError, generationInputs, generationSize } from "./input";
-import { saveGeneratedImage, saveGeneratedText } from "./library";
-import type { GenKind } from "./providers/types";
+import { getGenerationContext, type GenerationContext } from "./context";
+import { generationError, generationInputs, generationProvider, generationSize, generationTitle } from "./input";
+import { saveGeneratedImage } from "./library";
+import type { GenKind, ProviderId } from "./providers/types";
 
 function response(data: Record<string, unknown>, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+async function saveGeneratedText(
+  context: GenerationContext,
+  input: { model: string; prompt: string; text: string; provider: ProviderId },
+) {
+  const title = generationTitle(input.prompt);
+  const { data, error } = await context.supabase.from("gen_output").insert({
+    workspace_id: context.workspaceId,
+    kind: "text",
+    provider: input.provider,
+    model: input.model,
+    title,
+    body: input.text,
+    generation_meta: { prompt: input.prompt, model: input.model },
+  }).select("id").single();
+  if (error) return null;
+  return { id: data.id, title, text: input.text };
 }
 
 export async function generate(request: Request, kind: GenKind) {
@@ -23,10 +41,18 @@ export async function generate(request: Request, kind: GenKind) {
 
     const body: unknown = await request.json().catch(() => null);
     const input = generationInputs(body);
+    const provider = generationProvider(body, kind);
     const size = generationSize(body && typeof body === "object" && "size" in body ? body.size : null);
-    if (!input || (kind === "image" && !size)) return response({ error: generationError("invalid_request") }, 400);
+    if (!input || !provider || (kind === "image" && !size)) {
+      return response({ error: generationError("invalid_request") }, 400);
+    }
 
-    const args = { p_workspace: context.workspaceId, p_provider: "openai_compatible", p_model: input.model, p_prompt: input.prompt } as const;
+    const args = {
+      p_workspace: context.workspaceId,
+      p_provider: provider,
+      p_model: input.model,
+      p_prompt: input.prompt,
+    } as const;
     const result = kind === "image" && size
       ? await context.supabase.rpc("gen_complete_image", { ...args, p_size: size })
       : await context.supabase.rpc("gen_complete_text", args);
@@ -36,12 +62,14 @@ export async function generate(request: Request, kind: GenKind) {
       return response({ error: generationError("provider_unavailable") }, 502);
     }
     if (output.error) {
-      const status = output.error === "invalid_request" ? 400 : output.error === "credential_missing" ? 409 : 502;
+      const status = output.error === "invalid_request" || output.error === "unsupported_kind"
+        ? 400
+        : output.error === "credential_missing" ? 409 : 502;
       return response({ error: generationError(output.error) }, status);
     }
 
     if (kind === "text" && typeof output.text === "string") {
-      const saved = await saveGeneratedText(context, { ...input, text: output.text });
+      const saved = await saveGeneratedText(context, { ...input, text: output.text, provider });
       if (saved) return response(saved);
       return response({ error: "El proveedor generó el texto, pero falló el guardado." }, 500);
     }

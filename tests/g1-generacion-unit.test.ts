@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GENERATION_BASE_URLS, normalizeBaseUrl } from "@/lib/generacion/base-url";
 import { generationInputs, generationSize } from "@/lib/generacion/input";
 import { openAICompatible } from "@/lib/generacion/providers/openai-compatible";
-import { anthropic, elevenlabs, google, xai } from "@/lib/generacion/providers/stubs";
+import { elevenlabs, xai } from "@/lib/generacion/providers/stubs";
 import { sanitizeProviderError } from "@/lib/generacion/sanitize-error";
 
 const fakeKey = "sk-test-not-a-real-key-xx4z";
@@ -53,7 +53,7 @@ describe("adaptador OpenAI compatible", () => {
   });
 
   it("los proveedores pendientes conservan una interfaz y un error fijos", () => {
-    for (const adapter of [anthropic, xai, google, elevenlabs]) {
+    for (const adapter of [xai, elevenlabs]) {
       expect(adapter.supports).toEqual({ text: false, image: false, audio: false });
       const input = { baseUrl, key: fakeKey, model: "modelo", prompt: "prompt", size: "1024x1024" } as const;
       expect(() => adapter.buildTextRequest(input)).toThrow("Aún no implementado");
