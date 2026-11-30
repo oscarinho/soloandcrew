@@ -86,8 +86,12 @@ export async function saveBoardCard(board: string, list: string, card: string | 
   if (!fields) return { error: "Revisa el título, la fecha y las etiquetas (hasta 10 de 30 caracteres)." };
   const { supabase, workspaceId } = context;
   if (card) {
-    const { data, error } = await supabase.from("board_card").update(fields).eq("workspace_id", workspaceId)
-      .eq("board_id", board).eq("id", card).is("archived_at", null).select("id").maybeSingle();
+    const { due_on, ...details } = fields;
+    const hasDue = form.has("due");
+    const update = supabase.from("board_card").update(hasDue ? { ...details, due_on } : details).eq("workspace_id", workspaceId)
+      .eq("board_id", board).eq("id", card).is("archived_at", null);
+    if (hasDue) update.is("task_id", null);
+    const { data, error } = await update.select("id").maybeSingle();
     if (error || !data) return { error: "No se pudo editar la tarjeta." };
   } else {
     const { data, error } = await supabase.from("board_card").select("position").eq("workspace_id", workspaceId)
@@ -122,5 +126,38 @@ export async function archiveBoardCard(board: string, card: string): Promise<Res
     .eq("workspace_id", context.workspaceId).eq("board_id", board).eq("id", card).is("archived_at", null).select("id").maybeSingle();
   if (error || !data) return { error: "No se pudo archivar la tarjeta." };
   refresh(board);
+  return {};
+}
+
+type TaskChange = { kind: "create" | "unlink" } | { kind: "link"; task: string };
+
+export async function changeBoardCardTask(board: string, card: string, change: TaskChange): Promise<Result> {
+  const context = await boardContext();
+  if (!context?.editCards || ![board, card].every(isBoardId) ||
+    !change || !["create", "link", "unlink"].includes(change.kind)) return { error: denied };
+  if (change.kind === "link" && !isBoardId(change.task)) return { error: "Elige una tarea." };
+  const { supabase, workspaceId } = context;
+  const { data: target, error: cardError } = await supabase.from("board_card").select("id")
+    .eq("board_id", board).eq("workspace_id", workspaceId).eq("id", card).is("archived_at", null).maybeSingle();
+  if (cardError || !target) return { error: denied };
+
+  const { error } = change.kind === "link"
+    ? await supabase.rpc("board_card_link_task", { p_card: card, p_task: change.task })
+    : change.kind === "create"
+      ? await supabase.rpc("board_card_create_task", { p_card: card })
+      : await supabase.rpc("board_card_unlink_task", { p_card: card });
+
+  if (error?.code === "42501") {
+    return { error: change.kind === "create" ? "No tienes permiso para crear una tarea desde esta tarjeta." : "La tarjeta o la tarea no están disponibles." };
+  }
+  if (error?.code === "23505") return { error: "Esta tarea ya está enlazada con otra tarjeta." };
+  if (error?.code === "55000") return { error: "La tarjeta ya tiene una tarea enlazada." };
+  if (error) return { error: "No se pudo cambiar el enlace de la tarea." };
+
+  refresh(board);
+  if (change.kind === "create") {
+    revalidatePath("/espacio");
+    revalidatePath("/espacio/tareas");
+  }
   return {};
 }

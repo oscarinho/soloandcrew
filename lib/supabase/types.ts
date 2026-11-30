@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"board_card": {
                   Row: {
-                    "archived_at": string | null,"board_id": string,"created_at": string,"created_by": string | null,"description": string | null,"due_on": string | null,"id": string,"labels": (string)[],"list_id": string,"position": number,"title": string,"updated_at": string,"workspace_id": string
+                    "archived_at": string | null,"board_id": string,"created_at": string,"created_by": string | null,"description": string | null,"due_on": string | null,"id": string,"labels": (string)[],"list_id": string,"position": number,"task_id": string | null,"title": string,"updated_at": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"board_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"due_on"?: string | null,"id"?: string,"labels"?: (string)[],"list_id": string,"position": number,"title": string,"updated_at"?: string,"workspace_id": string
+                    "archived_at"?: string | null,"board_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"due_on"?: string | null,"id"?: string,"labels"?: (string)[],"list_id": string,"position": number,"task_id"?: string | null,"title": string,"updated_at"?: string,"workspace_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"board_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"due_on"?: string | null,"id"?: string,"labels"?: (string)[],"list_id"?: string,"position"?: number,"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "archived_at"?: string | null,"board_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"due_on"?: string | null,"id"?: string,"labels"?: (string)[],"list_id"?: string,"position"?: number,"task_id"?: string | null,"title"?: string,"updated_at"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -159,6 +159,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "board_list"
       referencedColumns: ["id","board_id"]
+    },{
+      foreignKeyName: "board_card_task_fkey"
+      columns: ["workspace_id","task_id"]
+isOneToOne: false
+      referencedRelation: "task"
+      referencedColumns: ["workspace_id","id"]
     }
                   ]
                 },"board_list": {
@@ -783,6 +789,15 @@ isOneToOne: false
                            },
 "approve_content_piece":
 { Args: { "p_piece": string }; Returns: Database["public"]['Enums']["content_status"]
+                           },
+"board_card_create_task":
+{ Args: { "p_card": string }; Returns: string
+                           },
+"board_card_link_task":
+{ Args: { "p_card": string,"p_task": string }; Returns: undefined
+                           },
+"board_card_unlink_task":
+{ Args: { "p_card": string }; Returns: undefined
                            },
 "board_place_card":
 { Args: { "p_before"?: string,"p_board": string,"p_card": string,"p_list": string }; Returns: boolean

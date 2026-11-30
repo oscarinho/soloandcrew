@@ -1,11 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition, type DragEvent, type FormEvent } from "react";
+import type { Database } from "@/lib/supabase/types";
+import { cardTaskBadge, effectiveDue } from "@/lib/tableros/task-link";
 import {
-  archiveBoardCard, deleteBoardList, moveBoardCard, saveBoardCard, saveBoardList, setBoardArchived, shiftBoardList,
+  archiveBoardCard, changeBoardCardTask, deleteBoardList, moveBoardCard, saveBoardCard, saveBoardList, setBoardArchived, shiftBoardList,
 } from "../actions";
 
-type Card = { id: string; list_id: string; title: string; description: string | null; due_on: string | null; labels: string[] };
+type Tables = Database["public"]["Tables"];
+type Card = Pick<Tables["board_card"]["Row"], "id" | "list_id" | "title" | "description" | "due_on" | "labels" | "task_id"> & {
+  task: Pick<Tables["task"]["Row"], "status" | "due_on"> | null;
+};
+type TaskOption = Pick<Tables["task"]["Row"], "id" | "title">;
+const badgeTone = {
+  neutral: "border-border bg-muted text-foreground",
+  info: "border-blue-300 bg-blue-50 text-blue-900",
+  success: "border-green-300 bg-green-50 text-green-900",
+};
 type Column = { id: string; name: string };
 type Result = { error?: string };
 type Run = (operation: () => Promise<Result>, onSuccess?: () => void) => void;
@@ -49,8 +61,31 @@ function MoveMenu({ card, columns, cards, move, pending }: {
   );
 }
 
-export function Kanban({ boardId, archived, columns, cards, manage, editCards, today }: {
-  boardId: string; archived: boolean; columns: Column[]; cards: Card[];
+function CardSchedule({ card, today }: { card: Card; today: string }) {
+  const badge = cardTaskBadge(card.task);
+  const due = effectiveDue(card, card.task);
+  const overdue = Boolean(due && due < today && card.task?.status !== "hecho");
+
+  return (
+    <>
+      {card.task_id && (
+        <p className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full border px-2 py-0.5 text-xs ${badgeTone[badge.tone]}`}>{badge.label}</span>
+          <Link href="/espacio/tareas">Ver en Tareas</Link>
+        </p>
+      )}
+      {due && (
+        <p style={overdue ? { color: "#a52720" } : undefined}>
+          <time dateTime={due}>{due.split("-").reverse().join("/")}</time>
+          {overdue && " · Vencida"}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function Kanban({ boardId, archived, columns, cards, availableTasks, manage, editCards, today }: {
+  boardId: string; archived: boolean; columns: Column[]; cards: Card[]; availableTasks: TaskOption[];
   manage: boolean; editCards: boolean; today: string;
 }) {
   const [pending, start] = useTransition();
@@ -144,12 +179,7 @@ export function Kanban({ boardId, archived, columns, cards, manage, editCards, t
                     style={editCards ? { cursor: "grab" } : undefined}
                   >{card.title}</strong>
                   {card.description && <p style={{ whiteSpace: "pre-wrap" }}>{card.description}</p>}
-                  {card.due_on && (
-                    <p style={card.due_on < today ? { color: "#a52720" } : undefined}>
-                      <time dateTime={card.due_on}>{card.due_on.split("-").reverse().join("/")}</time>
-                      {card.due_on < today && " · Vencida"}
-                    </p>
-                  )}
+                  <CardSchedule card={card} today={today} />
                   {card.labels.length > 0 && <p>{card.labels.join(" · ")}</p>}
                   {editCards && (
                     <>
@@ -162,11 +192,30 @@ export function Kanban({ boardId, archived, columns, cards, manage, editCards, t
                           <fieldset disabled={pending} style={{ display: "grid", gap: "0.5rem" }}>
                             <label>Título <input name="title" defaultValue={card.title} maxLength={200} required /></label>
                             <label>Descripción <textarea name="description" defaultValue={card.description ?? ""} /></label>
-                            <label>Fecha límite <input type="date" name="due" defaultValue={card.due_on ?? ""} /></label>
+                            {!card.task_id && <label>Fecha límite <input type="date" name="due" defaultValue={card.due_on ?? ""} /></label>}
                             <label>Etiquetas separadas por comas <input name="labels" defaultValue={card.labels.join(", ")} /></label>
                             <button>Guardar tarjeta</button>
                           </fieldset>
                         </form>
+                        {card.task_id ? (
+                          <button type="button" disabled={pending}
+                            onClick={() => run(() => changeBoardCardTask(boardId, card.id, { kind: "unlink" }))}>Quitar enlace</button>
+                        ) : (
+                          <>
+                            <button type="button" disabled={pending}
+                              onClick={() => run(() => changeBoardCardTask(boardId, card.id, { kind: "create" }))}>Crear tarea</button>
+                            <form onSubmit={(event) => submitForm(event, run, (form) =>
+                              changeBoardCardTask(boardId, card.id, { kind: "link", task: String(form.get("task") ?? "") }))}>
+                              <label>Enlazar con tarea…{" "}
+                                <select name="task" defaultValue="" required disabled={pending || availableTasks.length === 0}>
+                                  <option value="">{availableTasks.length ? "Elige una tarea" : "Sin tareas pendientes disponibles"}</option>
+                                  {availableTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+                                </select>
+                              </label>{" "}
+                              <button disabled={pending || availableTasks.length === 0}>Enlazar</button>
+                            </form>
+                          </>
+                        )}
                       </details>
                       <button type="button" disabled={pending}
                         onClick={() => run(() => archiveBoardCard(boardId, card.id))}>Archivar tarjeta</button>
