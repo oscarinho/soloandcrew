@@ -1,10 +1,35 @@
 // Destino tras el login. Solo rutas internas: evita redirecciones abiertas
-// (`//evil.com`, `/\evil.com`, `https://...`).
+// (`//evil.com`, `/\evil.com`, `/%2F%2Fevil.com`, `https://...`).
 export const DEFAULT_AFTER_LOGIN = "/espacio";
 
+const MAX_LENGTH = 2048;
+// Origen ficticio: si la ruta resuelta sale de él, apuntaba fuera de la app.
+const BASE = "https://soloandcrew.invalid";
+// Controles C0/C1 y cualquier espacio en blanco Unicode (\t, \n,  , 　...).
+const FORBIDDEN = /[\u0000-\u001f\u007f-\u009f\s]/u;
+
+function looksExternal(path: string): boolean {
+  return path.startsWith("//") || path.startsWith("/\\");
+}
+
 export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/")) return DEFAULT_AFTER_LOGIN;
-  if (next.startsWith("//") || next.startsWith("/\\")) return DEFAULT_AFTER_LOGIN;
-  if (/[\u0000-\u001f]/.test(next)) return DEFAULT_AFTER_LOGIN;
-  return next;
+  if (!next || next.length > MAX_LENGTH || !next.startsWith("/")) return DEFAULT_AFTER_LOGIN;
+  if (looksExternal(next) || next.includes("\\") || FORBIDDEN.test(next)) return DEFAULT_AFTER_LOGIN;
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(next);
+  } catch {
+    return DEFAULT_AFTER_LOGIN;
+  }
+  if (looksExternal(decoded)) return DEFAULT_AFTER_LOGIN;
+
+  let url: URL;
+  try {
+    url = new URL(next, BASE);
+  } catch {
+    return DEFAULT_AFTER_LOGIN;
+  }
+  if (url.origin !== BASE) return DEFAULT_AFTER_LOGIN;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
