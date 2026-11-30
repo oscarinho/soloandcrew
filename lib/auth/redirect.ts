@@ -18,11 +18,15 @@ export function safeNextPath(next: string | null | undefined): string {
 
   let decoded: string;
   try {
-    decoded = decodeURIComponent(next);
+    // La búsqueda puede contener %20 como dato. Déjalo codificado para validar.
+    const toValidate = next.replace(/^([^?#]*\?)([^#]*)/u, (_, prefix: string, query: string) => {
+      return prefix + query.replaceAll("%20", "%2520");
+    });
+    decoded = decodeURIComponent(toValidate);
   } catch {
     return DEFAULT_AFTER_LOGIN;
   }
-  if (looksExternal(decoded)) return DEFAULT_AFTER_LOGIN;
+  if (looksExternal(decoded) || decoded.includes("\\") || FORBIDDEN.test(decoded)) return DEFAULT_AFTER_LOGIN;
 
   let url: URL;
   try {
@@ -30,6 +34,6 @@ export function safeNextPath(next: string | null | undefined): string {
   } catch {
     return DEFAULT_AFTER_LOGIN;
   }
-  if (url.origin !== BASE) return DEFAULT_AFTER_LOGIN;
+  if (url.origin !== BASE || looksExternal(url.pathname)) return DEFAULT_AFTER_LOGIN;
   return `${url.pathname}${url.search}${url.hash}`;
 }
