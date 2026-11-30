@@ -81,7 +81,7 @@ async function Tareas({ searchParams }: Props) {
   const [{ data, error }, metrics, promptContext] = await Promise.all([
     query.order("due_on", { ascending: true, nullsFirst: false }).order("created_at").limit(TASK_LIMIT),
     supabase.rpc("task_metrics", { p_workspace: workspaceId }),
-    perms.canWrite ? workspacePromptContext(supabase, workspace) : null,
+    perms.canWrite && !creating ? workspacePromptContext(supabase, workspace) : null,
   ]);
   const tasks: TaskWithValue[] = data ?? [];
 
