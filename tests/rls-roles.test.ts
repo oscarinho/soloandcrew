@@ -343,14 +343,9 @@ describe.skipIf(!hasDb)("RLS por rol (G4)", () => {
     const agentBefore = await agent.from("change_proposal").select("id").eq("workspace_id", WS).limit(1);
     expect(agentBefore.data?.length).toBe(1);
 
-    // Revoca el dueño (persona), como manda la matriz.
-    const revoke = await asUser(USER.owner)
-      .from("membership")
-      .update({ status: "revoked" })
-      .eq("id", memberId)
-      .select("id");
+    // Revoca el dueño (persona) por RPC: N5c quitó UPDATE directo de membership.
+    const revoke = await asUser(USER.owner).rpc("revoke_member", { p_membership: memberId });
     expect(revoke.error).toBeNull();
-    expect(revoke.data?.length).toBe(1);
 
     for (const db of [person, agent]) {
       const checks = await Promise.all([
@@ -477,10 +472,11 @@ describe.skipIf(!hasDb)("RLS por rol (G4)", () => {
 
   it("extra: no se puede quitar al último owner", async () => {
     const owner = asUser(USER.owner);
+    // N5c: authenticated ya no tiene UPDATE en membership → 42501 (antes P0001 del trigger).
     const demote = await owner.from("membership").update({ role: "employee" }).eq("id", MEMBER.owner).select("id");
-    expect(demote.error?.code).toBe("P0001");
+    expect(demote.error?.code).toBe("42501");
     const revoke = await owner.from("membership").update({ status: "revoked" }).eq("id", MEMBER.owner).select("id");
-    expect(revoke.error?.code).toBe("P0001");
+    expect(revoke.error?.code).toBe("42501");
     // Tampoco con service role: lo protege el trigger, no solo la RLS.
     const sys = await admin.from("membership").delete().eq("id", MEMBER.owner);
     expect(sys.error?.code).toBe("P0001");
