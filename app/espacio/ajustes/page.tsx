@@ -22,6 +22,9 @@ export default function AjustesPage({ searchParams }: { searchParams: SearchPara
       <p>
         <Link href="/espacio/ajustes/conexiones">Conexiones con agentes (MCP)</Link>
       </p>
+      <p>
+        <Link href="/espacio/ajustes/equipo">Equipo</Link>
+      </p>
       <Suspense fallback={<p>Cargando…</p>}>
         <Ajustes searchParams={searchParams} />
       </Suspense>
