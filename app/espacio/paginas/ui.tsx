@@ -4,25 +4,27 @@
 // lib/markdown, que escapa todo el texto del usuario.
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { renderMarkdown } from "@/lib/markdown";
 import { BODY_MAX } from "@/lib/pages/validation";
 
 export function MarkdownEditor({ body }: { body: string }) {
+  const id = useId();
   const [text, setText] = useState(body);
   const [preview, setPreview] = useState(false);
   return (
     <div className="mb-4 grid gap-2">
       <div className="flex flex-wrap items-baseline gap-3 text-sm">
-        <label htmlFor="body_md">Texto</label>
-        <Button variant="secondary" size="sm" onClick={() => setPreview((p) => !p)} aria-pressed={preview}>
+        <label htmlFor={id}>Texto</label>
+        <Button variant="secondary" size="sm" type="button" onClick={() => setPreview((p) => !p)}>
           {preview ? "Editar" : "Vista previa"}
         </Button>
-        <small className="text-muted-foreground">Markdown: # título, **negrita**, *cursiva*, - lista, 1. lista, [texto](https://…)</small>
+        <small id={`${id}-ayuda`} className="text-muted-foreground">Markdown: # título, **negrita**, *cursiva*, - lista, 1. lista, [texto](https://…)</small>
       </div>
       {/* El área de texto sigue en el formulario aunque se vea la vista previa. */}
       <Textarea
-        id="body_md"
+        id={id}
+        aria-describedby={`${id}-ayuda`}
         name="body_md"
         rows={18}
         maxLength={BODY_MAX}

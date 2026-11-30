@@ -39,7 +39,10 @@ export default async function WhiteboardPage({ params }: { params: Promise<{ id:
       {scene ? (
         <WhiteboardView id={data.id} title={data.title} scene={scene} version={data.version} readOnly={readOnly} />
       ) : (
-        <ErrorState message="No se pudo abrir el contenido de esta pizarra." />
+        <>
+          <h1 className="sr-only">{data.title}</h1>
+          <ErrorState message="No se pudo abrir el contenido de esta pizarra." />
+        </>
       )}
     </div>
   );

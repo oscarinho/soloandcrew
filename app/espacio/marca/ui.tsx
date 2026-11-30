@@ -53,7 +53,7 @@ export function LogoUpload({ workspaceId }: { workspaceId: string }) {
         Subir logo (PNG, JPG, WebP o SVG; hasta 5 MB)
         <input type="file" accept={LOGO_ACCEPT} onChange={onChange} disabled={busy} />
       </label>
-      {busy && <p>Subiendo…</p>}
+      {busy && <p role="status">Subiendo…</p>}
       {message && <p role="status">{message}</p>}
     </div>
   );

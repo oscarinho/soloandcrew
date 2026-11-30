@@ -54,7 +54,7 @@ export default function PaginasPage(props: Props) {
   return (
     <section>
       <PageHeader title="Páginas" />
-      <Suspense fallback={<p>Cargando…</p>}>
+      <Suspense fallback={<p role="status">Cargando…</p>}>
         <Paginas {...props} />
       </Suspense>
     </section>
@@ -174,7 +174,7 @@ async function Paginas({ searchParams }: Props) {
           <span>Etiquetas:</span>
           {allTags.map((t) =>
             t === state.tag ? (
-              <strong key={t}>#{t}</strong>
+              <strong key={t} aria-current="true">#{t}</strong>
             ) : (
               <Link key={t} href={listHref({ ...state, tag: t })}>
                 #{t}
@@ -278,7 +278,7 @@ async function Paginas({ searchParams }: Props) {
           ))}
         </ul>
       )}
-      {pages.length >= LIMIT && <p>Se muestran las {LIMIT} páginas más recientes.</p>}
+      {pages.length >= LIMIT && <p role="status">Se muestran las {LIMIT} páginas más recientes.</p>}
     </>
   );
 }

@@ -34,9 +34,9 @@ export default async function MediaDetailPage({ params }: { params: Promise<{ id
       <h1 className="wrap-anywhere">{asset.title}</h1>
       {asset.archived_at && <p>Archivado</p>}
       <div className="max-w-[50rem]">
-        <MediaPreview kind={asset.kind} title={asset.title} url={preview?.signedUrl} />
+        <MediaPreview kind={asset.kind} title={asset.title} description={asset.description} url={preview?.signedUrl} />
       </div>
-      {download && <p><a href={download.signedUrl}>Descargar archivo</a></p>}
+      {download && <p><a href={download.signedUrl} aria-label={`Descargar archivo «${asset.title}»`}>Descargar archivo</a></p>}
 
       {context.canWrite ? (
         <MediaEditor

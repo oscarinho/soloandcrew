@@ -35,6 +35,7 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
         <Link href={moduleLink.href}>← Todos los diseños</Link>
         {data.archived_at && <span className="text-muted-foreground">Archivado · solo lectura</span>}
       </nav>
+      {(!readOnly || !document) && <h1 className="sr-only">{data.title}</h1>}
       {document ? (
         <DesignView id={data.id} workspaceId={context.workspaceId} title={data.title} document={document}
           version={data.version} readOnly={readOnly} manage={context.manage && !readOnly} />

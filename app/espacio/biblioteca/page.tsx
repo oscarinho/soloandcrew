@@ -89,11 +89,11 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
         <button type="submit">Filtrar</button>
       </form>
 
-      {visibleAssets.length === 0 ? <p>No hay medios para estos filtros.</p> : (
+      {visibleAssets.length === 0 ? <p role="status">No hay medios para estos filtros.</p> : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
           {visibleAssets.map((asset) => (
             <article key={asset.id} className="space-y-2 rounded-card border border-border bg-card p-4 wrap-anywhere shadow-card">
-              <MediaPreview kind={asset.kind} title={asset.title} url={urls.get(asset.storage_path)} />
+              <MediaPreview kind={asset.kind} title={asset.title} description={asset.description} url={urls.get(asset.storage_path)} />
               <h2><Link href={`${moduleLink.href}/${asset.id}`}>{asset.title}</Link></h2>
               <p>{kindLabels[asset.kind]} · {originLabels[asset.origin]}{asset.archived_at && " · Archivado"}</p>
               {asset.tags.length > 0 && <p>{asset.tags.join(", ")}</p>}

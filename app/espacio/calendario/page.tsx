@@ -34,7 +34,7 @@ export default function CalendarioPage(props: Props) {
   return (
     <section>
       <PageHeader title="Calendario" />
-      <Suspense fallback={<p>Cargando…</p>}>
+      <Suspense fallback={<p role="status">Cargando…</p>}>
         <Calendario {...props} />
       </Suspense>
     </section>
@@ -157,7 +157,7 @@ async function Calendario({ searchParams }: Props) {
       <nav aria-label="Vista" className="filter-strip mb-3 w-fit">
         {VIEWS.map((v) =>
           v.key === view ? (
-            <strong key={v.key}>{v.label}</strong>
+            <strong key={v.key} aria-current="page">{v.label}</strong>
           ) : (
             <Link key={v.key} href={href(v.key, anchor)}>
               {v.label}
@@ -171,19 +171,19 @@ async function Calendario({ searchParams }: Props) {
         <Link href={href(view, range.next)}>Siguiente →</Link>
         <span className="font-semibold">{title}</span>
         {/* Descarga directa: un <a> normal, no navegación del cliente. */}
-        <a href={`/espacio/calendario/ics?desde=${range.from}&hasta=${range.to}`} download>
+        <a href={`/espacio/calendario/ics?desde=${range.from}&hasta=${range.to}`} download aria-label={`Descargar .ics · ${title}`}>
           Descargar .ics
         </a>
       </nav>
 
       {error && <ErrorState />}
       {pieces.error && <ErrorState message="No se pudieron cargar las piezas de contenido." />}
-      {(data?.length ?? 0) >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} tareas del periodo.</p>}
-      {(pieces.data?.length ?? 0) >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} piezas del periodo.</p>}
+      {(data?.length ?? 0) >= TASK_LIMIT && <p role="status">Se muestran las primeras {TASK_LIMIT} tareas del periodo.</p>}
+      {(pieces.data?.length ?? 0) >= TASK_LIMIT && <p role="status">Se muestran las primeras {TASK_LIMIT} piezas del periodo.</p>}
 
       {view === "lista" ? (
         byDay.size === 0 && piecesByDay.size === 0 ? (
-          <p>No hay tareas ni contenido con fecha en este periodo.</p>
+          <p role="status">No hay tareas ni contenido con fecha en este periodo.</p>
         ) : (
           days
             .filter((d) => byDay.has(d) || piecesByDay.has(d))
@@ -207,9 +207,14 @@ async function Calendario({ searchParams }: Props) {
             ))}
           {days.map((d) => (
             <div key={d} className={dayClassName(d)}>
-              <div className={d === today ? "text-sm font-bold" : "text-sm"}>
-                {view === "mes" ? Number(d.slice(8)) : formatDay(d)}
-              </div>
+              <time dateTime={d} aria-current={d === today ? "date" : undefined} className={d === today ? "block text-sm font-bold" : "block text-sm"}>
+                {view === "mes" ? (
+                  <>
+                    <span aria-hidden="true">{Number(d.slice(8))}</span>
+                    <span className="sr-only">{formatDay(d)}</span>
+                  </>
+                ) : formatDay(d)}
+              </time>
               <TaskList tasks={byDay.get(d) ?? []} pieces={piecesByDay.get(d)} />
             </div>
           ))}

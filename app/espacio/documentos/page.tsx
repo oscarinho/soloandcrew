@@ -60,7 +60,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           {filtered && (
             <>
               <h2>Resultados</h2>
-              {filtered.length > 0 ? <DocumentTree nodes={buildDocumentTree(filtered)} /> : <p>No se encontraron documentos.</p>}
+              {filtered.length > 0 ? <DocumentTree nodes={buildDocumentTree(filtered)} /> : <p role="status">No se encontraron documentos.</p>}
             </>
           )}
         </section>
