@@ -76,11 +76,11 @@ describe("lib/nav", () => {
   it("incluye las secciones de la spec en orden", () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual([
       "Hoy",
+      "Contenido",
       "Personas",
       "Tareas",
       "Calendario",
       "Tableros",
-      "Contenido",
       "Editor",
       "Pizarra",
       "Generación",
