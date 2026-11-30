@@ -24,7 +24,7 @@ if [ -z "${RUN_CARDS_COPY:-}" ]; then
   mkdir -p .agent-logs
   cp "$0" .agent-logs/run-cards.running.sh && RUN_CARDS_COPY=1 exec bash .agent-logs/run-cards.running.sh "$@"
 fi
-CARDS="${CARDS:-O7 S1 T1 F1 N5 G2 C5 Z2}"
+CARDS="${CARDS:-G2 C5 Z2 R1 A1 M2 M3}"
 REVIEW_ROUNDS="${REVIEW_ROUNDS:-1}"   # rondas revisión -> corrección por tarjeta
 FIX_ATTEMPTS="${FIX_ATTEMPTS:-2}"     # correcciones si falla la verificación local
 CI_ATTEMPTS="${CI_ATTEMPTS:-3}"       # correcciones si CI queda en rojo
@@ -57,11 +57,14 @@ branch_of() { case "$1" in
   S1) echo card/S1-endurecimiento-seguridad;;
   T1) echo card/T1-pruebas-e2e;; F1) echo card/F1-arreglos-e2e;; N5) echo card/N5-equipo-invitaciones;;
   G2) echo card/G2-proveedores-anthropic-google;; C5) echo card/C5-contenido-con-ia;;
-  Z2) echo card/Z2-tablero-y-tareas;; M2) echo card/M2-mcp-propuestas;; *) echo "";; esac; }
+  Z2) echo card/Z2-tablero-y-tareas;; M2) echo card/M2-mcp-propuestas;;
+  R1) echo card/R1-indicadores-tareas;; A1) echo card/A1-trae-tu-ia-piloto;; M3) echo card/M3-mcp-oauth;;
+  A2) echo card/A2-trae-tu-ia-lienzos;; L1) echo card/L1-markdown-obsidian-notion;; *) echo "";; esac; }
 dep_of() { case "$1" in
   C1) echo U1;; C2) echo C1;; C3b) echo C2;; C4) echo C3b;; M1a) echo C3b;; M1b) echo M1a;;
   B1a) echo M1a;; B1b) echo B1a;; K1) echo C3b;; E1) echo K1;; P1) echo C1;; I1) echo C2;; E2) echo W1;; O7) echo E2;;
-  F1) echo T1;; N5) echo F1;; G2) echo O7;; C5) echo G2;; Z2) echo O7;; M2) echo F1;; *) echo "";; esac; }
+  F1) echo T1;; N5) echo F1;; G2) echo O7;; C5) echo G2;; Z2) echo O7;; M2) echo F1;;
+  R1) echo C3b;; A1) echo R1;; M3) echo M2;; A2) echo A1;; L1) echo A2;; *) echo "";; esac; }
 title_of() { case "$1" in
   U1) echo "[U1] Portada, navegación del espacio y perfil editable";;
   C1) echo "[C1] CRM: esquema, RLS y pruebas";; C2) echo "[C2] CRM: pantallas de Personas";;
@@ -80,6 +83,11 @@ title_of() { case "$1" in
   C5) echo "[C5] Borrador con IA desde Contenido";;
   Z2) echo "[Z2] Tarjetas del tablero enlazadas con Tareas";;
   M2) echo "[M2] MCP: proponer tareas desde Grok Bot o Claude";;
+  R1) echo "[R1] Indicadores de tareas: ciclo, ritmo, límite y valor";;
+  A1) echo "[A1] Trae tu IA en Contenido, Tareas y CRM";;
+  M3) echo "[M3] MCP con OAuth para Claude web y Desktop";;
+  A2) echo "[A2] Trae tu IA en Pizarra, Diseño y Documentos";;
+  L1) echo "[L1] Importar y exportar Markdown (Obsidian y Notion)";;
   *) echo "[$1]";; esac; }
 spec_of() { echo "docs/specs/$1-*.md"; }
 impl_model_of() { echo "${IMPL_MODEL:-sonnet}"; }
