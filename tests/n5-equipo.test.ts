@@ -271,4 +271,57 @@ describe.skipIf(!hasDb)("N5 equipo e invitaciones", () => {
     const { data } = await admin.from("membership").select("id").eq("workspace_id", ws).eq("user_id", p.id);
     expect(data).toHaveLength(1);
   });
+
+  it("11. aislamiento: el owner de otro espacio no puede tocar invitaciones ni miembros de este", async () => {
+    const other = await newPerson("otro-owner");
+    const { data: wsB, error: wsErr } = await other.db.rpc("create_workspace", { p_name: `N5 B ${randomUUID()}` });
+    expect(wsErr).toBeNull();
+    try {
+      const pendingEmail = `n5-aisla-${randomUUID()}@example.test`;
+      await invite(pendingEmail, "viewer");
+      const { data: inv } = await admin
+        .from("invitation")
+        .select("id")
+        .eq("workspace_id", ws)
+        .eq("email", pendingEmail)
+        .single();
+      const m = await joined("aisla", "employee");
+
+      const created = await other.db.rpc("create_invitation", {
+        p_workspace: ws,
+        p_email: `n5-ajeno-${randomUUID()}@example.test`,
+        p_role: "employee",
+      });
+      expect(created.error).not.toBeNull();
+      expect((await other.db.rpc("revoke_invitation", { p_invitation: inv!.id })).error).not.toBeNull();
+      expect((await other.db.rpc("set_member_role", { p_membership: m.membership, p_role: "viewer" })).error).not.toBeNull();
+      expect((await other.db.rpc("revoke_member", { p_membership: m.membership })).error).not.toBeNull();
+
+      // No ve filas de invitation de este espacio.
+      const { data: seen } = await other.db.from("invitation").select("id").eq("workspace_id", ws);
+      expect(seen).toEqual([]);
+
+      // Nada cambió.
+      const { data: invAfter } = await admin.from("invitation").select("status").eq("id", inv!.id).single();
+      expect(invAfter!.status).toBe("pending");
+      expect(await membershipOf(m.id)).toMatchObject({ role: "employee", status: "active" });
+      const { data: foreign } = await admin
+        .from("invitation")
+        .select("id")
+        .eq("workspace_id", ws)
+        .like("email", "n5-ajeno-%");
+      expect(foreign).toEqual([]);
+
+      // Un miembro revocado tampoco puede invitar.
+      expect((await owner.db.rpc("revoke_member", { p_membership: m.membership })).error).toBeNull();
+      const afterRevoke = await m.db.rpc("create_invitation", {
+        p_workspace: ws,
+        p_email: `n5-ajeno-${randomUUID()}@example.test`,
+        p_role: "viewer",
+      });
+      expect(afterRevoke.error).not.toBeNull();
+    } finally {
+      if (wsB) await admin.from("workspace").delete().eq("id", wsB);
+    }
+  });
 });
