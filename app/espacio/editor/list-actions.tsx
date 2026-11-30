@@ -69,7 +69,7 @@ function RenameDesign({ id, title }: { id: string; title: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary" size="sm"><Pencil size={14} aria-hidden="true" /> Renombrar</Button>
+        <Button variant="secondary" size="sm" aria-label={`Renombrar «${title}»`}><Pencil size={14} aria-hidden="true" /> Renombrar</Button>
       </DialogTrigger>
       <DialogContent title="Renombrar diseño" description="Cambia el título del diseño.">
         <form action={submit}>
@@ -100,7 +100,7 @@ export function DesignActions({ id, title, archived }: { id: string; title: stri
   return (
     <div className="flex flex-wrap items-center gap-2">
       <RenameDesign id={id} title={title} />
-      <Button variant="secondary" size="sm" disabled={pending} onClick={toggleArchived}>
+      <Button variant="secondary" size="sm" aria-label={`${archived ? "Restaurar" : "Archivar"} «${title}»`} disabled={pending} onClick={toggleArchived}>
         {archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}
         {archived ? "Restaurar" : "Archivar"}
       </Button>

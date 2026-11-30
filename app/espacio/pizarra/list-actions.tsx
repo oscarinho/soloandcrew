@@ -48,7 +48,7 @@ function RenameWhiteboard({ id, title }: { id: string; title: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary" size="sm"><Pencil size={14} aria-hidden="true" /> Renombrar</Button>
+        <Button variant="secondary" size="sm" aria-label={`Renombrar «${title}»`}><Pencil size={14} aria-hidden="true" /> Renombrar</Button>
       </DialogTrigger>
       <DialogContent title="Renombrar pizarra" description="Cambia el título de la pizarra.">
         <form action={submit}>
@@ -66,40 +66,41 @@ function RenameWhiteboard({ id, title }: { id: string; title: string }) {
 
 export function WhiteboardActions({ id, title, archived }: { id: string; title: string; archived: boolean }) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ message: string; operation: "archive" | "delete" }>();
   const [confirm, setConfirm] = useState(false);
 
-  function run(action: () => Promise<Result>, after?: () => void) {
+  function run(action: () => Promise<Result>, operation: "archive" | "delete") {
     setError(undefined);
     startTransition(async () => {
       const result = await action();
-      if (result.error) setError(result.error);
-      else after?.();
+      if (result.error) setError({ message: result.error, operation });
+      else if (operation === "delete") setConfirm(false);
     });
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <RenameWhiteboard id={id} title={title} />
-      <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => setWhiteboardArchived(id, !archived))}>
+      <Button variant="secondary" size="sm" aria-label={`${archived ? "Restaurar" : "Archivar"} «${title}»`} disabled={pending} onClick={() => run(() => setWhiteboardArchived(id, !archived), "archive")}>
         {archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}
         {archived ? "Restaurar" : "Archivar"}
       </Button>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogTrigger asChild>
-          <Button variant="secondary" size="sm"><Trash2 size={14} aria-hidden="true" /> Borrar</Button>
+          <Button variant="secondary" size="sm" aria-label={`Borrar «${title}»`}><Trash2 size={14} aria-hidden="true" /> Borrar</Button>
         </DialogTrigger>
         <DialogContent title="Borrar pizarra" description="Confirma que quieres borrar la pizarra.">
           <p className="mt-3 text-sm">Se borrará «{title}» y todo su contenido. No se puede deshacer.</p>
+          {error?.operation === "delete" && <p role="alert" className="mt-2 text-sm text-destructive">{error.message}</p>}
           <div className="mt-5 flex justify-end gap-2">
             <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>
-            <Button variant="destructive" disabled={pending} onClick={() => run(() => deleteWhiteboard(id), () => setConfirm(false))}>
+            <Button variant="destructive" disabled={pending} onClick={() => run(() => deleteWhiteboard(id), "delete")}>
               {pending ? "Borrando…" : "Borrar"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
-      {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
+      {error && !(confirm && error.operation === "delete") && <p role="alert" className="w-full text-sm text-destructive">{error.message}</p>}
     </div>
   );
 }

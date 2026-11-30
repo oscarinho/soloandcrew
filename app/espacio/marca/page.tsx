@@ -46,7 +46,7 @@ export default function MarcaPage(props: Props) {
   return (
     <section>
       <PageHeader title="Marca" />
-      <Suspense fallback={<p>Cargando…</p>}>
+      <Suspense fallback={<p role="status">Cargando…</p>}>
         <Marca {...props} />
       </Suspense>
     </section>
@@ -278,7 +278,7 @@ function DraftEditor({ draft, urls, workspaceId }: { draft: Version; urls: Map<s
                 aria-label={`Nombre del color ${i + 1}`}
               />
               <label>
-                <input type="checkbox" name="color_remove" value={String(i)} /> Quitar
+                <input type="checkbox" name="color_remove" value={String(i)} aria-label={`Quitar color ${i + 1}: ${c.name || c.hex}`} /> Quitar
               </label>
             </div>
           ))}

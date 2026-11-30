@@ -120,12 +120,15 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
   return (
     <article className="my-4 max-w-5xl space-y-3">
       {editable ? (
-        <label className="grid gap-1.5 text-sm font-medium">Título
-          <input value={title} placeholder="Sin título" maxLength={200} onChange={(event) => {
-            setTitle(event.target.value);
-            setRevision((value) => value + 1);
-          }} />
-        </label>
+        <>
+          <h1 className="sr-only">{documentTitle(title)}</h1>
+          <label className="grid gap-1.5 text-sm font-medium">Título
+            <input value={title} placeholder="Sin título" maxLength={200} onChange={(event) => {
+              setTitle(event.target.value);
+              setRevision((value) => value + 1);
+            }} />
+          </label>
+        </>
       ) : (
         <h1>{document.icon && `${document.icon} `}{documentTitle(title)}</h1>
       )}

@@ -42,11 +42,11 @@ export function IdentityItem({ id, kind, label, mime }: {
       <strong>{label}</strong>
       <div className="my-2 flex flex-wrap gap-2">
         {url
-          ? <button type="button" disabled={pending} onClick={() => setUrl(undefined)}>Cerrar vista</button>
-          : <button type="button" disabled={pending} onClick={view}>Ver archivo</button>}
-        <button type="button" disabled={pending} onClick={remove}>Borrar</button>
+          ? <button type="button" aria-expanded={true} aria-label={`Cerrar vista de «${label}»`} disabled={pending} onClick={() => setUrl(undefined)}>Cerrar vista</button>
+          : <button type="button" aria-expanded={false} aria-label={`Ver archivo «${label}»`} disabled={pending} onClick={view}>Ver archivo</button>}
+        <button type="button" aria-label={`Borrar «${label}»`} disabled={pending} onClick={remove}>Borrar</button>
       </div>
-      {message && <p role="status">{message}</p>}
+      {message && <p role="alert">{message}</p>}
       {url && (
         <div className="max-w-xl">
           {kind === "photo" && mime === "image/heic" && <a href={url} target="_blank" rel="noreferrer">Abrir foto HEIC</a>}
