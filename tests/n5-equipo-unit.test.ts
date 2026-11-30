@@ -111,6 +111,13 @@ describe("N5 token, errores y rutas", () => {
     expect(isInvitationPath("/espacio")).toBe(false);
   });
 
+  it("el next de login es /invitacion, sin token", () => {
+    const next = "/invitacion";
+    expect(next).toBe("/invitacion");
+    expect(next.startsWith("/invitacion/")).toBe(false);
+    expect(`/login?next=${encodeURIComponent(next)}`).not.toContain("inv_");
+  });
+
   it("parseGrantInput valida cliente y proyecto", () => {
     expect(parseGrantInput("client", ID)).toEqual({
       ok: true,

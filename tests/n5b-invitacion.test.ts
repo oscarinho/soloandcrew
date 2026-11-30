@@ -42,7 +42,7 @@ describe("N5b creación de enlaces", () => {
   it("rechaza un SITE_URL inválido antes del RPC", async () => {
     vi.stubEnv("SITE_URL", "https://evil.com");
     await expect(createInvite({}, inviteForm())).resolves.toEqual({
-      error: "Falta configurar SITE_URL con un origen permitido.",
+      error: "Falta configurar SITE_URL.",
     });
     expect(rpc).not.toHaveBeenCalled();
   });

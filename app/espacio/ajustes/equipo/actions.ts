@@ -38,7 +38,7 @@ export async function createInvite(_prev: InviteState, formData: FormData): Prom
   if (!input.ok) return { error: input.error };
 
   const origin = siteOrigin(process.env.SITE_URL);
-  if (!origin) return { error: "Falta configurar SITE_URL con un origen permitido." };
+  if (!origin) return { error: "Falta configurar SITE_URL." };
 
   const { supabase } = await sessionClient();
   const { data, error } = await supabase.rpc("create_invitation", {
