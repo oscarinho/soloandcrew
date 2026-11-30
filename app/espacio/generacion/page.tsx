@@ -2,8 +2,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getGenerationContext } from "@/lib/generacion/context";
+import { isKeyProvider, type TextProvider } from "@/lib/generacion/input";
 import { signGeneratedImages } from "@/lib/generacion/library";
-import { GenerationControls } from "./controls";
+import { GenerationControls, type CredentialRow } from "./controls";
 
 const dateFormat = new Intl.DateTimeFormat("es-EC", {
   dateStyle: "medium", timeStyle: "short", timeZone: "America/Guayaquil",
@@ -23,15 +24,20 @@ export default async function GenerationPage() {
   const { supabase, workspaceId, canGenerate } = context;
   const outputsRequest = supabase.from("gen_output").select("id, kind, title, body, storage_path, media_asset_id")
     .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(20);
-  const [outputs, credential, usage] = await Promise.all([
+  const [outputs, credentialRows, usage] = await Promise.all([
     outputsRequest,
-    canGenerate ? supabase.from("gen_credential").select("key_last4, base_url")
-      .eq("workspace_id", workspaceId).eq("provider", "openai_compatible").maybeSingle() : null,
+    canGenerate ? supabase.from("gen_credential").select("provider, key_last4, base_url")
+      .eq("workspace_id", workspaceId)
+      .in("provider", ["openai_compatible", "anthropic", "google"]) : null,
     canGenerate ? supabase.from("gen_usage")
       .select("id, created_at, provider, model, kind, input_tokens, output_tokens, units, status")
       .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(30) : null,
   ]);
-  if (outputs.error || credential?.error || usage?.error) throw new Error("No se pudo cargar la generación.");
+  if (outputs.error || credentialRows?.error || usage?.error) throw new Error("No se pudo cargar la generación.");
+
+  const credentials: CredentialRow[] = (credentialRows?.data ?? [])
+    .filter((row): row is { provider: TextProvider; key_last4: string; base_url: string } => isKeyProvider(row.provider))
+    .map((row) => ({ provider: row.provider, key_last4: row.key_last4, base_url: row.base_url }));
 
   const images = await signGeneratedImages(context, outputs.data.filter((output) => output.kind === "image"));
 
@@ -39,7 +45,7 @@ export default async function GenerationPage() {
     <div className="legacy-page">
       {back}
       <PageHeader title="Generación" />
-      {canGenerate && <GenerationControls owner={context.owner} credential={credential?.data ?? undefined} />}
+      {canGenerate && <GenerationControls owner={context.owner} credentials={credentials} />}
       <section className="space-y-3 rounded-card border border-border bg-card p-5 shadow-card">
         <h2>Salidas recientes</h2>
         {outputs.data.length === 0 ? <p>Aún no hay salidas disponibles.</p> : (
