@@ -107,3 +107,54 @@ jobs:
       # SUPABASE_TEST_*; las que no las necesitan simplemente pasan de nuevo.
       - name: Tests against local Supabase
         run: npm test
+
+  # E2E con Playwright: la app real contra Supabase local en el runner. Opcional (no bloquea).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      # Al arrancar por primera vez aplica todas las migraciones y el seed.
+      - name: Start Supabase
+        run: supabase start -x realtime,imgproxy,edge-runtime,logflare,vector,studio,mailpit,supavisor
+
+      # Llaves fijas de demo del stack local (solo existe en este runner). No son secretos.
+      - name: Export local Supabase env
+        run: |
+          supabase status -o env > /tmp/supabase.env
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(grep '^ANON_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+            echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$(grep '^SERVICE_ROLE_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')"
+          } >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # playwright.config.ts compila y levanta la app en el puerto 3100.
+      - name: E2E
+        run: npx playwright test
+        env:
+          E2E_OUT: e2e-report
+
+      - name: Upload E2E report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: e2e-report
+          retention-days: 7
+          if-no-files-found: ignore
