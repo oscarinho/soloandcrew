@@ -114,7 +114,7 @@ async function Contenido({ searchParams }: Props) {
     editing = one ?? null;
   }
   const creating = canWrite && sp.nuevo === "1";
-  const canGenerateDraft = editing?.workspace_id === workspaceId && editing.status !== "publicado"
+  const canGenerateDraft = editing !== null && editing.workspace_id === workspaceId && editing.status !== "publicado"
     && (role === "owner" || role === "employee");
   const [companies, names, credentials] = await Promise.all([
     creating ? companyOptions(supabase, workspaceId) : Promise.resolve([]),
