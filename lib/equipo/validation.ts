@@ -107,5 +107,5 @@ export function needsAccessGrants(role: MemberRole): boolean {
 
 // El callback de OAuth no crea espacio propio si el destino es una invitación.
 export function isInvitationPath(path: string): boolean {
-  return path.startsWith("/invitacion/");
+  return path === "/invitacion" || path.startsWith("/invitacion/");
 }

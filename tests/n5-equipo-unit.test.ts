@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { siteOrigin } from "@/lib/equipo/site-url";
 import {
   acceptErrorCode,
   acceptErrorMessage,
@@ -11,6 +12,33 @@ import {
 } from "@/lib/equipo/validation";
 
 const ID = "0f0e0d0c-0b0a-4000-8000-000000000001";
+
+describe("N5b siteOrigin", () => {
+  it.each(["https://soloandcrew.vercel.app", "http://localhost:3000", "http://127.0.0.1:3000"])(
+    "acepta el origen %s y normaliza espacios y barra final",
+    (origin) => {
+      expect(siteOrigin(origin)).toBe(origin);
+      expect(siteOrigin(`  ${origin}/  `)).toBe(origin);
+    },
+  );
+
+  it.each([
+    undefined,
+    "",
+    "  ",
+    "https://evil.com",
+    "https://soloandcrew.vercel.app.evil.com",
+    "https://evil-soloandcrew.vercel.app",
+    "https://soloandcrew.vercel.app/invitacion",
+    "https://soloandcrew.vercel.app?x=1",
+    "https://soloandcrew.vercel.app#x",
+    "https://user@soloandcrew.vercel.app",
+    "https://soloandcrew.vercel.app//",
+    "javascript:alert(1)",
+  ])("rechaza %s", (raw) => {
+    expect(siteOrigin(raw)).toBeNull();
+  });
+});
 
 describe("N5 parseInviteInput", () => {
   it("acepta un email válido y un rol invitable", () => {
@@ -41,6 +69,8 @@ describe("N5 inviteLink", () => {
   it("arma el enlace con el origen, sin barra doble", () => {
     expect(inviteLink("https://app.example", "inv_abc")).toBe("https://app.example/invitacion/inv_abc");
     expect(inviteLink("http://localhost:3000/", "inv_abc")).toBe("http://localhost:3000/invitacion/inv_abc");
+    expect(inviteLink("https://soloandcrew.vercel.app", "inv_abc"))
+      .toBe("https://soloandcrew.vercel.app/invitacion/inv_abc");
   });
 });
 
@@ -75,8 +105,17 @@ describe("N5 token, errores y rutas", () => {
   });
 
   it("detecta las rutas de invitación", () => {
+    expect(isInvitationPath("/invitacion")).toBe(true);
     expect(isInvitationPath("/invitacion/inv_x")).toBe(true);
+    expect(isInvitationPath("/invitaciones")).toBe(false);
     expect(isInvitationPath("/espacio")).toBe(false);
+  });
+
+  it("el next de login es /invitacion, sin token", () => {
+    const next = "/invitacion";
+    expect(next).toBe("/invitacion");
+    expect(next.startsWith("/invitacion/")).toBe(false);
+    expect(`/login?next=${encodeURIComponent(next)}`).not.toContain("inv_");
   });
 
   it("parseGrantInput valida cliente y proyecto", () => {

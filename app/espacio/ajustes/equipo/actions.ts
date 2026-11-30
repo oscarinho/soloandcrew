@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { siteOrigin } from "@/lib/equipo/site-url";
 import { inviteLink, isInvitableRole, parseGrantInput, parseInviteInput } from "@/lib/equipo/validation";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -27,14 +27,6 @@ async function sessionClient() {
   return { supabase, user };
 }
 
-async function requestOrigin(): Promise<string | null> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!host) return null;
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
-
 export type InviteState = { link?: string; email?: string; error?: string };
 
 // Crea la invitación (create_invitation). El enlace vuelve solo en el estado de
@@ -45,10 +37,10 @@ export async function createInvite(_prev: InviteState, formData: FormData): Prom
   const input = parseInviteInput(formData.get("email"), formData.get("role"));
   if (!input.ok) return { error: input.error };
 
-  const { supabase } = await sessionClient();
-  const origin = await requestOrigin();
-  if (!origin) return { error: "No se pudo crear la invitación." };
+  const origin = siteOrigin(process.env.SITE_URL);
+  if (!origin) return { error: "Falta configurar SITE_URL." };
 
+  const { supabase } = await sessionClient();
   const { data, error } = await supabase.rpc("create_invitation", {
     p_workspace: workspaceId,
     p_email: input.value.email,

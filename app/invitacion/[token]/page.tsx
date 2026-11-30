@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { acceptErrorMessage, isInviteToken } from "@/lib/equipo/validation";
 import { createClient } from "@/lib/supabase/server";
-import { acceptInvitation } from "./actions";
+import { acceptInvitation, startInvitationLogin } from "../actions";
 
 // El token va en la ruta: que no salga en el Referer hacia otros sitios.
 export const metadata: Metadata = { title: "Invitación", referrer: "no-referrer" };
@@ -51,9 +51,7 @@ async function Invitacion({ params, searchParams }: { params: Params; searchPara
       {!user ? (
         <>
           <p>Te invitaron a un espacio de trabajo. Entra con la cuenta de Google del correo invitado.</p>
-          {/* GET a /login?next=/invitacion/<token>: tras el login vuelves aquí. */}
-          <form action="/login" method="get">
-            <input type="hidden" name="next" value={`/invitacion/${token}`} />
+          <form action={startInvitationLogin.bind(null, token)}>
             <Button type="submit" className="w-full" size="lg">
               Entrar con Google para aceptar
             </Button>
@@ -64,8 +62,7 @@ async function Invitacion({ params, searchParams }: { params: Params; searchPara
           <p>
             Entraste como <strong>{user.email ?? "sin correo"}</strong>.
           </p>
-          <form action={acceptInvitation}>
-            <input type="hidden" name="token" value={token} />
+          <form action={acceptInvitation.bind(null, token)}>
             <Button type="submit" className="w-full" size="lg">
               Aceptar invitación
             </Button>
