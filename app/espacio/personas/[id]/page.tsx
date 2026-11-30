@@ -1,7 +1,9 @@
+import { InteractionPrompt } from "@/components/byoai/interaction-prompt";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { workspacePromptContext } from "@/lib/byoai/workspace-context";
 import { companyOptions, crmPermissions, currentRole, type OpportunityRow } from "@/lib/crm/queries";
 import { EVIDENCE_LABEL, EVIDENCE_TYPES } from "@/lib/crm/interaction";
 import { formatAmount, NAME_MAX, STAGE_LABEL, STAGES, TEXT_MAX } from "@/lib/crm/validation";
@@ -11,7 +13,7 @@ import { TASK_COLUMNS, type TaskRow } from "@/lib/tasks/queries";
 import { TASK_STATUS_LABEL } from "@/lib/tasks/validation";
 import { DoneButton, TaskMeta } from "../../tareas/ui";
 import { logInteraction, updateContact } from "../actions";
-import { ContactFields, Flash } from "../ui";
+import { ContactFields, Flash, WriteEmail } from "../ui";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -108,6 +110,10 @@ async function Contacto({ params, searchParams }: Props) {
   const interactions = interactionsRes.data ?? [];
   const tz = profile?.timezone ?? DEFAULT_TIMEZONE;
   const registering = perms.canWrite && sp.registrar === "1";
+  const { data: workspace } = registering
+    ? await supabase.from("workspace").select("id, name").eq("id", contact.workspace_id).maybeSingle()
+    : { data: null };
+  const promptContext = workspace ? await workspacePromptContext(supabase, workspace) : "";
   // Seguimientos abiertos, el más próximo primero (ya vienen por fecha).
   const openTasks = tasks.filter((t) => t.status !== "hecho");
 
@@ -174,6 +180,7 @@ async function Contacto({ params, searchParams }: Props) {
               {perms.canWrite && t.status !== "hecho" && <DoneButton id={t.id} back={`/espacio/personas/${contact.id}`} />}{" "}
               <strong>{t.title}</strong> · {TASK_STATUS_LABEL[t.status]}
               <TaskMeta task={{ ...t, contact_id: null, opportunity_id: null }} />
+              {t.id === openTasks[0]?.id && <WriteEmail email={contact.email} nextStep={t.title} />}
             </li>
           ))}
         </ul>
@@ -184,6 +191,7 @@ async function Contacto({ params, searchParams }: Props) {
         (registering ? (
           <form action={logInteraction} className="form-card">
             <h3>Registrar conversación</h3>
+            <InteractionPrompt context={promptContext} />
             <input type="hidden" name="contact_id" value={contact.id} />
             {sp.from === "hoy" && <input type="hidden" name="from" value="hoy" />}
             <label className="field-stack">

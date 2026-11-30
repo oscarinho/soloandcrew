@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { byoaiError, type ByoaiMode, type ByoaiResult } from "@/lib/byoai/action";
+import { extractBlock } from "@/lib/byoai/extract";
+import { parsePiece, type MarkdownPiece } from "@/lib/byoai/formats/markdown-piece";
 import { buildDraftPrompt, cleanDraft } from "@/lib/content/prompt";
-import { BODY_MAX, charCount, parseChannel, validateContent, validateContentCompany, validatePublishedUrl } from "@/lib/content/validation";
+import { BODY_MAX, charCount, parseChannel, validateContent, validateContentCompany, validatePublishedUrl, type Channel } from "@/lib/content/validation";
 import { getGenerationContext } from "@/lib/generacion/context";
 import { generationError, generationInputs, isKeyProvider } from "@/lib/generacion/input";
 import { parseUuid } from "@/lib/profile";
@@ -41,18 +44,59 @@ function done(): void {
   revalidatePath("/espacio", "layout");
 }
 
+type PieceSession = Awaited<ReturnType<typeof session>>;
+
+function preparePiece(input: Record<string, unknown>, timezone: PieceSession["timezone"]) {
+  const fields = validateContent(input, timezone);
+  if (!fields.ok) return fields;
+  const company = validateContentCompany(input);
+  if (!company.ok) return company;
+  return { ok: true, value: { ...fields.value, company_id: company.value } } as const;
+}
+
+async function insertPiece(
+  { supabase, workspaceId }: PieceSession,
+  piece: Extract<ReturnType<typeof preparePiece>, { ok: true }>["value"],
+) {
+  return supabase.from("content_piece")
+    .insert({ workspace_id: workspaceId, ...piece }).select("id").single();
+}
+
 export async function createPiece(formData: FormData) {
-  const { supabase, workspaceId, timezone } = await session();
-  const v = validateContent(fields(formData), timezone);
-  if (!v.ok) back({ nuevo: "1", error: v.error });
-  const company = validateContentCompany(fields(formData));
-  if (!company.ok) back({ nuevo: "1", error: company.error });
-  const { data, error } = await supabase
-    .from("content_piece")
-    .insert({ workspace_id: workspaceId, ...v.value, company_id: company.value })
-    .select("id")
-    .single();
+  const context = await session();
+  const piece = preparePiece(fields(formData), context.timezone);
+  if (!piece.ok) back({ nuevo: "1", error: piece.error });
+  const { data, error } = await insertPiece(context, piece.value);
   if (error || !data) back({ nuevo: "1", error: NO_PERMISSION });
+  done();
+  back({ ok: "guardada", editar: data.id });
+}
+
+const BYO_CHANNELS = new Map<string, Channel>([
+  ["linkedin", "linkedin"], ["carrusel", "otro"], ["newsletter", "newsletter"],
+]);
+
+export async function importPieceFromAi(
+  pasted: string,
+  mode: ByoaiMode,
+  templateId: string,
+  companyId?: string,
+): Promise<ByoaiResult<MarkdownPiece>> {
+  const channel = BYO_CHANNELS.get(templateId);
+  if (!channel || (mode !== "preview" && mode !== "confirm")) return byoaiError("Solicitud inválida.");
+  const block = extractBlock(pasted, "markdown");
+  if (!block.ok) return byoaiError(block.error);
+  const parsed = parsePiece(block.value);
+  if (!parsed.ok) return byoaiError(parsed.error);
+
+  const context = await session();
+  const piece = preparePiece({ ...parsed.value, channel, status: "idea", company_id: companyId }, context.timezone);
+  if (!piece.ok) return byoaiError(piece.error);
+  if (mode === "preview") return { stage: "preview", data: parsed.value };
+
+  const { data, error } = await insertPiece(context, piece.value);
+  if (error?.code === "42501") return byoaiError("No tienes permiso para crear esta pieza.");
+  if (error || !data) return byoaiError("No se pudo guardar la pieza.");
   done();
   back({ ok: "guardada", editar: data.id });
 }

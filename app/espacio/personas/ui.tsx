@@ -1,3 +1,4 @@
+import { buildMailto } from "@/lib/byoai/mailto";
 import { Input, Select, Textarea } from "@/components/ui/input";
 // Piezas compartidas de /espacio/personas (lista y ficha). Estilos simples, como app/espacio/ajustes.
 import { NAME_MAX, TEXT_MAX } from "@/lib/crm/validation";
@@ -75,4 +76,10 @@ export function ContactFields({
       </label>
     </>
   );
+}
+
+
+export function WriteEmail({ email, nextStep }: { email: string | null; nextStep: string }) {
+  const href = buildMailto(email, "Seguimiento", nextStep);
+  return href ? <>{" · "}<a href={href}>Escribir correo</a></> : null;
 }

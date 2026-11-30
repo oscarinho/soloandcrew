@@ -1,14 +1,15 @@
 "use client";
 
+import { PromptPanel } from "@/components/byoai/prompt-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { Table } from "@/components/ui/table";
 import Link from "next/link";
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { CSV_MAX_ROWS } from "@/lib/csv";
 import { IMPORT_FIELD_LABEL, IMPORT_FIELDS, type ClassifiedRow, type ImportMapping } from "@/lib/crm/import";
-import { importStep, type ImportState } from "./actions";
+import { importStep, prepareContactsFromAi, type ImportState } from "./actions";
 
 const DUPLICATE_LABEL = { base: "Ya existe", archivo: "Repetido en el archivo" } as const;
 
@@ -62,8 +63,14 @@ function RowsTable({ rows }: { rows: ClassifiedRow[] }) {
   );
 }
 
-export function ImportWizard() {
-  const [state, action, pending] = useActionState<ImportState, FormData>(importStep, { step: "upload" });
+type MapStep = Extract<ImportState, { step: "map" }>;
+
+export function ImportWizard({ context }: { context: string }) {
+  const [method, setMethod] = useState<"upload" | "paste">("upload");
+  const [state, action, pending] = useActionState<ImportState, FormData | MapStep>(
+    (previous, input) => input instanceof FormData ? importStep(previous, input) : Promise.resolve(input),
+    { step: "upload" },
+  );
 
   if (state.step === "done") {
     const r = state.result;
@@ -94,21 +101,44 @@ export function ImportWizard() {
 
   if (state.step === "upload") {
     return (
-      <form action={action} className="form-card max-w-3xl">
-        <h2>1. Sube el archivo</h2>
-        <p>
-          CSV separado por comas o punto y coma, con los nombres de las columnas en la primera fila. Máximo 1 MB y{" "}
-          {CSV_MAX_ROWS} filas. Sirve el que exporta Notion u otro CRM.
-        </p>
-        <ErrorText error={state.error} />
-        <label className="field-stack max-w-sm">
-          Archivo
-          <Input className="file:mr-3 file:font-semibold" name="file" type="file" accept=".csv,text/csv" required />
-        </label>
-        <Button type="submit" className="justify-self-start" name="intent" value="upload" disabled={pending}>
-          {pending ? "Leyendo…" : "Continuar"}
-        </Button>
-      </form>
+      <div className="max-w-3xl space-y-4">
+        <div className="flex flex-wrap gap-2" aria-label="Origen del CSV">
+          <Button type="button" variant="secondary" aria-pressed={method === "upload"} disabled={pending}
+            onClick={() => setMethod("upload")}>Subir archivo</Button>
+          <Button type="button" variant="secondary" aria-pressed={method === "paste"} disabled={pending}
+            onClick={() => setMethod("paste")}>Pegar CSV</Button>
+        </div>
+        <form action={action} className="form-card">
+          <h2>{method === "upload" ? "1. Sube el archivo" : "1. Pega el CSV"}</h2>
+          <p>
+            CSV separado por comas o punto y coma, con los nombres de las columnas en la primera fila. Máximo 1 MB y{" "}
+            {CSV_MAX_ROWS} filas. Sirve el que exporta Notion u otro CRM.
+          </p>
+          <ErrorText error={state.error} />
+          {method === "upload" ? (
+            <label className="field-stack max-w-sm">
+              Archivo
+              <Input className="file:mr-3 file:font-semibold" name="file" type="file" accept=".csv,text/csv" required />
+            </label>
+          ) : (
+            <label className="field-stack">
+              CSV
+              <Textarea name="csv" rows={6} required />
+            </label>
+          )}
+          <Button type="submit" className="justify-self-start" name="intent" value={method} disabled={pending}>
+            {pending ? "Leyendo…" : "Continuar"}
+          </Button>
+        </form>
+        <PromptPanel
+          module="personas"
+          context={context}
+          action={prepareContactsFromAi}
+          confirmLabel="Elegir columnas"
+          renderPreview={({ csv }) => <pre className="max-h-64 overflow-auto whitespace-pre-wrap">{csv}</pre>}
+          onDone={(mapping) => startTransition(() => action(mapping))}
+        />
+      </div>
     );
   }
 
