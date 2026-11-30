@@ -4,7 +4,7 @@
 - Agente / modelo: Claude Code / sonnet (corrida larga)
 - Depende de: W1 (solo para apilar en esta corrida; no usa tablas de la pizarra)
 - Migración: nueva, con `npx supabase migration new editor_diseno`. El timestamp tiene que ser posterior a la migración de W1 y, en cualquier caso, posterior a `20261129020000`. Si la creas a mano y W1 usó `20261129030000`, usa exactamente `supabase/migrations/20261129031000_editor_diseno.sql`.
-- Te necesita: solo fusionar y, después, `npx supabase db push --remote --include-all`
+- Te necesita: fusionar y, después, ejecutar primero `npx supabase db push --remote --dry-run` y, si la lista es la esperada, `npx supabase db push --remote`.
 
 ## Objetivo
 

@@ -4,7 +4,7 @@
 - Agente / modelo: Claude Code / sonnet (corrida larga)
 - Depende de: main actual (U2, I1 y el resto ya fusionados). En esta cola no depende de otra tarjeta.
 - Migración: nueva, con `npx supabase migration new pizarra`. El timestamp tiene que ser posterior a `20261129020000` (última migración ya en main: `20261129020000_importar_contactos.sql`). Si la creas a mano, usa exactamente `supabase/migrations/20261129030000_pizarra.sql`.
-- Te necesita: solo fusionar y, después, `npx supabase db push --remote --include-all`
+- Te necesita: fusionar y, después, ejecutar primero `npx supabase db push --remote --dry-run` y, si la lista es la esperada, `npx supabase db push --remote`.
 
 ## Objetivo
 
