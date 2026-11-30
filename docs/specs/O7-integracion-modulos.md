@@ -3,7 +3,7 @@
 - Módulo: Operación
 - Agente / modelo: Claude Code / sonnet (corrida larga)
 - Depende de: E2 (y W1 por el apilado de esta cola). En main ya están X1, V1, Z1, D1, G1, U2 y el resto de O6.
-- Te necesita: solo fusionar. Si esta tarjeta añade una migración (la FK de G1 a la Biblioteca), también `npx supabase db push --remote --include-all`.
+- Te necesita: fusionar. Después, solo si esta tarjeta añadió una migración (la FK de G1 a la Biblioteca), ejecutar primero `npx supabase db push --remote --dry-run` y, si la lista es la esperada, `npx supabase db push --remote`.
 
 ## Objetivo
 
