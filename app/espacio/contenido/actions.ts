@@ -2,12 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { validateContent, validateContentCompany, validatePublishedUrl } from "@/lib/content/validation";
+import { buildDraftPrompt, cleanDraft } from "@/lib/content/prompt";
+import { BODY_MAX, charCount, parseChannel, validateContent, validateContentCompany, validatePublishedUrl } from "@/lib/content/validation";
+import { getGenerationContext } from "@/lib/generacion/context";
+import { generationError, generationInputs, isKeyProvider } from "@/lib/generacion/input";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 const PATH = "/espacio/contenido";
 const NO_PERMISSION = "No se pudo guardar. Puede que no tengas permiso sobre esa pieza o empresa.";
+const NO_DRAFT_PERMISSION = "Tu sesión no tiene permiso para generar borradores.";
 
 function back(params: Record<string, string>): never {
   redirect(`${PATH}?${new URLSearchParams(params).toString()}`);
@@ -127,4 +131,86 @@ export async function markPublished(formData: FormData) {
   if (error || !data?.length) back({ editar: id, error: "No se pudo marcar como publicada. Debe estar aprobada." });
   done();
   back({ ok: "publicada", editar: id });
+}
+
+export async function generateDraft(pieceId: string, provider: string, model: string, notes = "") {
+  const id = parseUuid(pieceId);
+  if (!id || !isKeyProvider(provider) || typeof notes !== "string") {
+    return { error: generationError("invalid_request") };
+  }
+
+  try {
+    const context = await getGenerationContext();
+    if (context.status !== "ready" || !context.canGenerate) return { error: NO_DRAFT_PERMISSION };
+    const { supabase, workspaceId } = context;
+    const [piece, brand] = await Promise.all([
+      supabase.from("content_piece").select("title, channel, status")
+        .eq("workspace_id", workspaceId).eq("id", id).maybeSingle(),
+      supabase.from("brand_kit_version").select("voice, voice_examples, avoid")
+        .eq("workspace_id", workspaceId).eq("status", "aprobada")
+        .order("version", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (piece.error || !piece.data || piece.data.status === "publicado") {
+      return { error: "No se pudo abrir una pieza editable." };
+    }
+    if (brand.error) return { error: "No se pudo consultar la voz de marca." };
+
+    const { title, channel } = piece.data;
+    const prompt = buildDraftPrompt({ title, channel: parseChannel(channel) ?? "otro", notes, brandVoice: brand.data });
+    const input = generationInputs({ model, prompt });
+    if (!input) return { error: generationError("invalid_request") };
+
+    const { data, error } = await supabase.rpc("gen_complete_text", {
+      p_workspace: workspaceId,
+      p_provider: provider,
+      p_model: input.model,
+      p_prompt: input.prompt,
+    });
+    if (error) {
+      return { error: error.code === "42501" ? NO_DRAFT_PERMISSION : generationError("provider_unavailable") };
+    }
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      if (data.error === "credential_missing") return { error: "Primero guarda una API key en Generación." };
+      if (data.error) return { error: generationError(data.error) };
+      if (typeof data.text === "string") {
+        const text = cleanDraft(data.text);
+        if (text) return { text };
+      }
+    }
+    return { error: generationError("invalid_response") };
+  } catch {
+    return { error: "No se pudo generar el borrador. Vuelve a intentarlo." };
+  }
+}
+
+export async function useDraft(pieceId: string, text: string, mode: "replace" | "append") {
+  const id = parseUuid(pieceId);
+  const draft = typeof text === "string" ? text.trim() : "";
+  if (!id || !draft || draft.includes("\0") || (mode !== "replace" && mode !== "append")) {
+    return { error: "Solicitud inválida." };
+  }
+
+  try {
+    const context = await getGenerationContext();
+    if (context.status !== "ready" || !context.canGenerate) return { error: NO_PERMISSION };
+    const { supabase, workspaceId } = context;
+    const { data: piece, error: readError } = await supabase.from("content_piece")
+      .select("body, status, updated_at").eq("workspace_id", workspaceId).eq("id", id).maybeSingle();
+    if (readError || !piece || piece.status === "publicado") return { error: NO_PERMISSION };
+
+    const body = mode === "append" && piece.body ? `${piece.body}\n\n${draft}` : draft;
+    if (charCount(body) > BODY_MAX) return { error: `El texto admite hasta ${BODY_MAX} caracteres.` };
+
+    // La base de datos decide si un cambio de texto devuelve una pieza aprobada a revisión.
+    const update = piece.status === "idea" ? { body, status: "borrador" as const } : { body };
+    const { data, error } = await supabase.from("content_piece")
+      .update(update).eq("workspace_id", workspaceId).eq("id", id)
+      .eq("status", piece.status).eq("updated_at", piece.updated_at).select("id").maybeSingle();
+    if (error) return { error: NO_PERMISSION };
+    if (!data) return { error: "La pieza cambió o ya no tienes permiso. Vuelve a abrirla e inténtalo de nuevo." };
+    done();
+    return { ok: true };
+  } catch {
+    return { error: NO_PERMISSION };
+  }
 }
