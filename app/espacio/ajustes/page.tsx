@@ -41,7 +41,7 @@ async function Ajustes({ searchParams }: { searchParams: SearchParams }) {
   if (!user) redirect("/login?next=/espacio/ajustes");
 
   const [{ data: profile }, { data: workspaces }] = await Promise.all([
-    supabase.from("profile").select("display_name, timezone").eq("user_id", user.id).maybeSingle(),
+    supabase.from("profile").select("display_name, timezone, wip_limit").eq("user_id", user.id).maybeSingle(),
     supabase.from("workspace").select("id, name").order("created_at").limit(1),
   ]);
   const workspace = workspaces?.[0];
@@ -80,6 +80,10 @@ async function Ajustes({ searchParams }: { searchParams: SearchParams }) {
               </option>
             ))}
           </select>
+        </label>
+        <label className="field-stack">
+          Límite de tareas en curso
+          <input name="wip_limit" type="number" min={1} max={20} step={1} defaultValue={profile?.wip_limit ?? 3} required />
         </label>
         <button type="submit">Guardar perfil</button>
       </form>

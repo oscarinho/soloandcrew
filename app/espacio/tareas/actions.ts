@@ -40,6 +40,7 @@ async function session(next: string) {
 }
 
 function done(): void {
+  // Refresca también el aviso calculado después de guardar en Hoy y Tareas.
   revalidatePath("/espacio", "layout");
 }
 

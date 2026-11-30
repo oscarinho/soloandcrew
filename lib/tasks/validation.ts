@@ -13,6 +13,22 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   hecho: "Hecho",
 };
 
+export const TASK_VALUES = ["vende", "construye", "mantiene"] as const;
+export type TaskValue = (typeof TASK_VALUES)[number];
+
+export const TASK_VALUE_LABEL: Record<TaskValue, string> = {
+  vende: "Vende",
+  construye: "Construye",
+  mantiene: "Mantiene",
+};
+
+function parseValueTag(raw: unknown): Validation<TaskValue | null | undefined> {
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (raw === "") return { ok: true, value: null };
+  const value = TASK_VALUES.find((tag) => tag === raw);
+  return value ? { ok: true, value } : { ok: false, error: "Valor de tarea no válido." };
+}
+
 function text(raw: unknown): string {
   return typeof raw === "string" ? raw.trim() : "";
 }
@@ -35,6 +51,7 @@ export type TaskFields = {
   title: string;
   notes: string | null;
   status: TaskStatus;
+  value_tag?: TaskValue | null;
   due_on: string | null;
   assignee_membership_id: string | null;
 };
@@ -57,9 +74,15 @@ export function validateTask(input: Record<string, unknown>): Validation<TaskFie
   const assignee = optionalId(input.assignee_membership_id, "Responsable no válido.");
   if (!assignee.ok) return assignee;
 
+  const tag = parseValueTag(input.value_tag);
+  if (!tag.ok) return tag;
+
   return {
     ok: true,
-    value: { title, notes: notes || null, status, due_on: due || null, assignee_membership_id: assignee.value },
+    value: {
+      title, notes: notes || null, status, due_on: due || null, assignee_membership_id: assignee.value,
+      ...(tag.value === undefined ? {} : { value_tag: tag.value }),
+    },
   };
 }
 
