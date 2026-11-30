@@ -26,10 +26,7 @@ test("el lector no puede aprobar (el servidor lo rechaza)", async ({ page, conte
   await shot(page, info, "61-lector-aprobar-rechazado");
 });
 
-// UX conocido: /aprobaciones muestra Aprobar/Rechazar a quien no puede decidir.
-// Cuando se oculten, esta prueba pasará y hay que quitar test.fail.
 test("el lector no ve botones de aprobar", async ({ page, context }) => {
-  test.fail(true, "UX: botones visibles para el lector");
   await loginAs(context, "viewer");
   await page.goto("/aprobaciones");
   await settled(page);

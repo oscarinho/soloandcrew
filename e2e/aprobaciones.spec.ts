@@ -10,6 +10,8 @@ test("el dueño aprueba y rechaza propuestas", async ({ page, context }, info) =
   await expect(cards.first()).toBeVisible();
   const before = await cards.count();
   test.skip(before < 2, "Hacen falta 2 propuestas pendientes (supabase db reset repone el seed).");
+  // F1: la bandeja no enseña ids crudos («project 00000000»).
+  await expect(page.locator("body")).not.toContainText(/\b(client|project) [0-9a-f]{8}\b/);
   await shot(page, info, "40-aprobaciones-antes");
 
   await cards.first().getByRole("button", { name: "Aprobar" }).click();

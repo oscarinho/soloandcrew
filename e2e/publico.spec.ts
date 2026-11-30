@@ -22,10 +22,7 @@ test("sin sesión, /espacio manda a /login", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=(%2F|\/)espacio$/);
 });
 
-// Bug conocido: el layout de /espacio redirige siempre con next=/espacio y se pierde
-// la sección pedida. Cuando se arregle, esta prueba pasará y hay que quitar test.fail.
 test("sin sesión, conserva la sección pedida en next", async ({ page }) => {
-  test.fail(true, "Bug: app/espacio/layout.tsx usa next=/espacio fijo");
   await page.goto("/espacio/tareas");
   await expect(page).toHaveURL(/\/login\?next=(%2F|\/)espacio(%2F|\/)tareas/, { timeout: 5_000 });
 });
