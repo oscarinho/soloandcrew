@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { loginPathWithNext, requiresSession } from "@/lib/auth/login-redirect";
 import { getSupabaseEnv } from "./env";
 
 // Refresca la sesión de Supabase en cada petición y propaga las cookies.
@@ -23,6 +24,19 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // F1: sin sesión, /espacio/<sección>?<query> va a /login?next=<sección+query>.
+  // Solo GET/HEAD (navegación); Server Actions y demás siguen su camino y el
+  // layout de /espacio mantiene su redirect como respaldo.
+  const { pathname, search } = request.nextUrl;
+  const isNavigation = request.method === "GET" || request.method === "HEAD";
+  if (!user && isNavigation && requiresSession(pathname)) {
+    const redirect = NextResponse.redirect(new URL(loginPathWithNext(pathname + search), request.url));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
   return response;
 }
