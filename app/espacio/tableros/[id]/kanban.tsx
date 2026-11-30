@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition, type DragEvent, type FormEvent } from "react";
+import { useRef, useState, useTransition, type DragEvent, type FormEvent } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card as UiCard } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import type { Database } from "@/lib/supabase/types";
 import { cardTaskBadge, effectiveDue } from "@/lib/tableros/task-link";
 import {
@@ -38,24 +43,24 @@ function MoveMenu({ card, columns, cards, move, pending }: {
   const targets = cards.filter((entry) => entry.list_id === destination && entry.id !== card.id);
 
   return (
-    <details>
-      <summary>Mover a…</summary>
-      <form onSubmit={(event) => {
+    <details className="space-y-2">
+      <summary className="cursor-pointer text-sm font-semibold text-primary">Mover a…</summary>
+      <form className="grid gap-2" onSubmit={(event) => {
         event.preventDefault();
         move(destination, anchor || undefined);
       }}>
         <label>Columna{" "}
-          <select value={destination} onChange={(event) => { setDestination(event.target.value); setAnchor(""); }} disabled={pending}>
+          <Select value={destination} onChange={(event) => { setDestination(event.target.value); setAnchor(""); }} disabled={pending}>
             {columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label>Posición{" "}
-          <select value={anchor} onChange={(event) => setAnchor(event.target.value)} disabled={pending}>
+          <Select value={anchor} onChange={(event) => setAnchor(event.target.value)} disabled={pending}>
             <option value="">Al final</option>
             {targets.map((target) => <option key={target.id} value={target.id}>Antes de {target.title}</option>)}
-          </select>
+          </Select>
         </label>
-        <button disabled={pending}>Mover tarjeta</button>
+        <Button type="submit" variant="secondary" disabled={pending}>Mover tarjeta</Button>
       </form>
     </details>
   );
@@ -67,20 +72,89 @@ function CardSchedule({ card, today }: { card: Card; today: string }) {
   const overdue = Boolean(due && due < today && card.task?.status !== "hecho");
 
   return (
-    <>
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       {card.task_id && (
-        <p className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full border px-2 py-0.5 text-xs ${badgeTone[badge.tone]}`}>{badge.label}</span>
-          <Link href="/espacio/tareas">Ver en Tareas</Link>
-        </p>
+        <>
+          <Badge className={badgeTone[badge.tone]}>{badge.label}</Badge>
+          <Link className="relative z-10 text-primary underline" href="/espacio/tareas" draggable={false}>Ver en Tareas</Link>
+        </>
       )}
       {due && (
-        <p style={overdue ? { color: "#a52720" } : undefined}>
+        <Badge variant={overdue ? "alert" : "muted"}>
           <time dateTime={due}>{due.split("-").reverse().join("/")}</time>
           {overdue && " · Vencida"}
-        </p>
+        </Badge>
       )}
-    </>
+    </div>
+  );
+}
+
+function CardLabels({ labels }: { labels: string[] }) {
+  if (!labels.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {labels.map((label, index) => <Badge className="max-w-full" variant="primary" key={index}>{label}</Badge>)}
+    </div>
+  );
+}
+
+function CardDetail({ boardId, card, columns, cards, availableTasks, editCards, pending, today, run, message, close }: {
+  boardId: string; card: Card; columns: Column[]; cards: Card[]; availableTasks: TaskOption[];
+  editCards: boolean; pending: boolean; today: string; run: Run; message: string; close: () => void;
+}) {
+  return (
+    <DialogContent title={card.title} description="Detalle de la tarjeta" className="max-w-lg [overflow-wrap:anywhere]">
+      <div className="mt-3 grid gap-3">
+        <CardSchedule card={card} today={today} />
+        <CardLabels labels={card.labels} />
+        {editCards ? (
+          <>
+            <form className="text-sm" key={JSON.stringify(card)}
+              onSubmit={(event) => submitForm(event, run, (form) => saveBoardCard(boardId, card.list_id, card.id, form))}>
+              <fieldset disabled={pending} className="grid gap-3">
+                <label className="grid gap-1">Título <Input name="title" defaultValue={card.title} maxLength={200} required /></label>
+                <label className="grid gap-1">Descripción <Textarea name="description" defaultValue={card.description ?? ""} /></label>
+                {!card.task_id && <label className="grid gap-1">Fecha límite <Input type="date" name="due" defaultValue={card.due_on ?? ""} /></label>}
+                <label className="grid gap-1">Etiquetas separadas por comas <Input name="labels" defaultValue={card.labels.join(", ")} /></label>
+                <Button type="submit" className="justify-self-start">Guardar tarjeta</Button>
+              </fieldset>
+            </form>
+            <div className="grid gap-2 border-t border-border pt-3 text-sm">
+              {card.task_id ? (
+                <Button variant="quiet" size="sm" className="justify-self-start" disabled={pending}
+                  onClick={() => run(() => changeBoardCardTask(boardId, card.id, { kind: "unlink" }))}>Quitar enlace</Button>
+              ) : (
+                <>
+                  <Button variant="secondary" size="sm" className="justify-self-start" disabled={pending}
+                    onClick={() => run(() => changeBoardCardTask(boardId, card.id, { kind: "create" }))}>Crear tarea</Button>
+                  <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => submitForm(event, run, (form) =>
+                    changeBoardCardTask(boardId, card.id, { kind: "link", task: String(form.get("task") ?? "") }))}>
+                    <label className="grid min-w-0 flex-1 gap-1">Enlazar con tarea…
+                      <Select name="task" defaultValue="" required disabled={pending || availableTasks.length === 0}>
+                        <option value="">{availableTasks.length ? "Elige una tarea" : "Sin tareas pendientes disponibles"}</option>
+                        {availableTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+                      </Select>
+                    </label>
+                    <Button type="submit" variant="secondary" disabled={pending || availableTasks.length === 0}>Enlazar</Button>
+                  </form>
+                </>
+              )}
+            </div>
+            <MoveMenu card={card} columns={columns} cards={cards} pending={pending}
+              move={(column, before) => run(() => moveBoardCard(boardId, card.id, column, before), close)} />
+            <Button variant="quiet" size="sm" className="justify-self-start" disabled={pending}
+              onClick={() => run(() => archiveBoardCard(boardId, card.id), close)}>Archivar tarjeta</Button>
+            <div role="status" className="text-sm text-muted-foreground">{pending ? "Guardando…" : message}</div>
+          </>
+        ) : (
+          <div className="grid gap-2 text-sm">
+            <p className="whitespace-pre-wrap">{card.description || "Sin descripción"}</p>
+            {!effectiveDue(card, card.task) && <p className="text-muted-foreground">Sin fecha límite</p>}
+            {card.labels.length === 0 && <p className="text-muted-foreground">Sin etiquetas</p>}
+          </div>
+        )}
+      </div>
+    </DialogContent>
   );
 }
 
@@ -91,6 +165,8 @@ export function Kanban({ boardId, archived, columns, cards, availableTasks, mana
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState<string>();
+  const [openedCard, setOpenedCard] = useState<string>();
+  const dragged = useRef(false);
   const [over, setOver] = useState<string>();
 
   const run: Run = (operation, onSuccess) => {
@@ -125,117 +201,116 @@ export function Kanban({ boardId, archived, columns, cards, availableTasks, mana
 
   return (
     <>
-      {archived && <p>Tablero archivado.</p>}
+      {archived && <Badge>Tablero archivado</Badge>}
       {manage && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
-          <form onSubmit={(event) => submitForm(event, run, (form) => saveBoardList(boardId, null, form), true)}>
-            <label>Nombre de columna <input name="name" maxLength={80} required disabled={pending} /></label>{" "}
-            <button disabled={pending}>Añadir columna</button>
-          </form>
-          <button type="button" disabled={pending} onClick={() => run(() => setBoardArchived(boardId, !archived))}>
+        <div className="mb-2 flex flex-wrap items-start gap-2">
+          <details className="rounded-control px-2 py-1 text-sm">
+            <summary className="cursor-pointer font-semibold text-primary">Añadir columna</summary>
+            <form className="mt-2 flex flex-wrap items-end gap-2"
+              onSubmit={(event) => submitForm(event, run, (form) => saveBoardList(boardId, null, form), true)}>
+              <label className="grid gap-1">Nombre de columna <Input name="name" maxLength={80} required disabled={pending} /></label>
+              <Button type="submit" variant="secondary" disabled={pending}>Añadir columna</Button>
+            </form>
+          </details>
+          <Button variant="quiet" size="sm" disabled={pending} onClick={() => run(() => setBoardArchived(boardId, !archived))}>
             {archived ? "Desarchivar tablero" : "Archivar tablero"}
-          </button>
+          </Button>
         </div>
       )}
-      <p role="status">{pending ? "Guardando…" : message}</p>
-      <div style={{ display: "flex", overflowX: "auto", gap: "1rem", paddingBottom: "1rem", alignItems: "start" }}>
-        {columns.map((column, index) => (
-          <section key={column.id} style={{ flex: "0 0 min(19rem, 85vw)", border: "1px solid #ddd", padding: "0.8rem", overflowWrap: "anywhere" }}>
-            <h2>{column.name}</h2>
-            {manage && (
-              <details>
-                <summary>Opciones de columna</summary>
-                <button type="button" aria-label={`Mover ${column.name} a la izquierda`} disabled={pending || index === 0}
-                  onClick={() => run(() => shiftBoardList(boardId, column.id, -1))}>←</button>{" "}
-                <button type="button" aria-label={`Mover ${column.name} a la derecha`} disabled={pending || index === columns.length - 1}
-                  onClick={() => run(() => shiftBoardList(boardId, column.id, 1))}>→</button>
-                <form key={column.name} onSubmit={(event) => submitForm(event, run, (form) => saveBoardList(boardId, column.id, form))}>
-                  <label>Nombre <input name="name" maxLength={80} defaultValue={column.name} required disabled={pending} /></label>{" "}
-                  <button disabled={pending}>Renombrar</button>
-                </form>
-                <button type="button" disabled={pending} onClick={() => {
-                  if (window.confirm("¿Borrar esta columna y todas sus tarjetas, incluidas las archivadas?")) {
-                    run(() => deleteBoardList(boardId, column.id));
-                  }
-                }}>Borrar columna</button>
-              </details>
-            )}
-            <ul style={{ listStyle: "none", padding: 0 }}>
-              {cards.filter((card) => card.list_id === column.id).map((card) => (
-                <li key={card.id} style={{
-                  border: "1px solid #ddd", borderTop: over === card.id ? "3px solid #375cc5" : "1px solid #ddd",
-                  opacity: dragging === card.id ? 0.6 : 1, padding: "0.5rem", margin: "0.5rem 0",
-                }}
-                onDragOver={(event) => dragOver(event, card.id)}
-                onDrop={(event) => dropAt(event, column.id, card.id)}
-                >
-                  <strong draggable={editCards && !pending}
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData("text/plain", card.id);
-                      event.dataTransfer.effectAllowed = "move";
-                      setDragging(card.id);
-                    }}
-                    onDragEnd={() => { setDragging(undefined); setOver(undefined); }}
-                    style={editCards ? { cursor: "grab" } : undefined}
-                  >{card.title}</strong>
-                  {card.description && <p style={{ whiteSpace: "pre-wrap" }}>{card.description}</p>}
-                  <CardSchedule card={card} today={today} />
-                  {card.labels.length > 0 && <p>{card.labels.join(" · ")}</p>}
-                  {editCards && (
-                    <>
-                      <MoveMenu key={card.list_id} card={card} columns={columns} cards={cards} pending={pending}
-                        move={(column, before) => run(() => moveBoardCard(boardId, card.id, column, before))} />
-                      <details>
-                        <summary>Editar tarjeta</summary>
-                        <form key={JSON.stringify(card)}
-                          onSubmit={(event) => submitForm(event, run, (form) => saveBoardCard(boardId, column.id, card.id, form))}>
-                          <fieldset disabled={pending} style={{ display: "grid", gap: "0.5rem" }}>
-                            <label>Título <input name="title" defaultValue={card.title} maxLength={200} required /></label>
-                            <label>Descripción <textarea name="description" defaultValue={card.description ?? ""} /></label>
-                            {!card.task_id && <label>Fecha límite <input type="date" name="due" defaultValue={card.due_on ?? ""} /></label>}
-                            <label>Etiquetas separadas por comas <input name="labels" defaultValue={card.labels.join(", ")} /></label>
-                            <button>Guardar tarjeta</button>
-                          </fieldset>
-                        </form>
-                        {card.task_id ? (
-                          <button type="button" disabled={pending}
-                            onClick={() => run(() => changeBoardCardTask(boardId, card.id, { kind: "unlink" }))}>Quitar enlace</button>
-                        ) : (
-                          <>
-                            <button type="button" disabled={pending}
-                              onClick={() => run(() => changeBoardCardTask(boardId, card.id, { kind: "create" }))}>Crear tarea</button>
-                            <form onSubmit={(event) => submitForm(event, run, (form) =>
-                              changeBoardCardTask(boardId, card.id, { kind: "link", task: String(form.get("task") ?? "") }))}>
-                              <label>Enlazar con tarea…{" "}
-                                <select name="task" defaultValue="" required disabled={pending || availableTasks.length === 0}>
-                                  <option value="">{availableTasks.length ? "Elige una tarea" : "Sin tareas pendientes disponibles"}</option>
-                                  {availableTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
-                                </select>
-                              </label>{" "}
-                              <button disabled={pending || availableTasks.length === 0}>Enlazar</button>
-                            </form>
-                          </>
-                        )}
-                      </details>
-                      <button type="button" disabled={pending}
-                        onClick={() => run(() => archiveBoardCard(boardId, card.id))}>Archivar tarjeta</button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {editCards && (
-              <>
-                {dragging && <div onDragOver={(event) => dragOver(event, column.id)} onDrop={(event) => dropAt(event, column.id)}
-                  style={{ padding: "0.7rem", border: `1px dashed ${over === column.id ? "#375cc5" : "#999"}` }}>Soltar al final</div>}
-                <form onSubmit={(event) => submitForm(event, run, (form) => saveBoardCard(boardId, column.id, null, form), true)}>
-                  <label>Título <input name="title" maxLength={200} required disabled={pending} /></label>{" "}
-                  <button disabled={pending}>Añadir tarjeta</button>
-                </form>
-              </>
-            )}
-          </section>
-        ))}
+      {!openedCard && <p role="status" className="text-sm text-muted-foreground">{pending ? "Guardando…" : message}</p>}
+      <div className="flex items-start gap-4 overflow-x-auto px-1 pt-2 pb-5">
+        {columns.map((column, index) => {
+          const columnCards = cards.filter((card) => card.list_id === column.id);
+          return (
+            <section key={column.id} aria-labelledby={`column-${column.id}`}
+              className="w-[min(19rem,75vw)] shrink-0 space-y-3 rounded-card border border-border bg-muted p-3 [overflow-wrap:anywhere]"
+              onDragOver={(event) => dragOver(event, column.id)}
+              onDrop={(event) => dropAt(event, column.id)}>
+              <header className="px-1">
+                <h2 id={`column-${column.id}`} className="font-bold">{column.name}</h2>
+                {manage && (
+                  <details className="mt-1 space-y-2 text-xs">
+                    <summary className="cursor-pointer text-muted-foreground">Opciones de columna</summary>
+                    <div className="flex gap-1">
+                      <Button variant="secondary" size="sm" aria-label={`Mover ${column.name} a la izquierda`} disabled={pending || index === 0}
+                        onClick={() => run(() => shiftBoardList(boardId, column.id, -1))}>←</Button>
+                      <Button variant="secondary" size="sm" aria-label={`Mover ${column.name} a la derecha`} disabled={pending || index === columns.length - 1}
+                        onClick={() => run(() => shiftBoardList(boardId, column.id, 1))}>→</Button>
+                    </div>
+                    <form className="grid justify-items-start gap-2" key={column.name}
+                      onSubmit={(event) => submitForm(event, run, (form) => saveBoardList(boardId, column.id, form))}>
+                      <label className="grid w-full gap-1">Nombre <Input name="name" maxLength={80} defaultValue={column.name} required disabled={pending} /></label>
+                      <Button type="submit" variant="secondary" size="sm" disabled={pending}>Renombrar</Button>
+                    </form>
+                    <Button variant="quiet" size="sm" className="text-destructive" disabled={pending} onClick={() => {
+                      if (window.confirm("¿Borrar esta columna y todas sus tarjetas, incluidas las archivadas?")) {
+                        run(() => deleteBoardList(boardId, column.id));
+                      }
+                    }}>Borrar columna</Button>
+                  </details>
+                )}
+              </header>
+              {columnCards.length === 0 ? (
+                <p className="rounded-control border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">No hay tarjetas</p>
+              ) : (
+                <ul className="grid gap-2">
+                  {columnCards.map((card) => (
+                    <li key={card.id}>
+                      <Dialog open={openedCard === card.id} onOpenChange={(open) => {
+                        setMessage("");
+                        setOpenedCard(open ? card.id : undefined);
+                      }}>
+                        <UiCard className={`relative grid gap-2 p-3 hover:border-primary/50 ${over === card.id && dragging ? "ring-2 ring-primary" : ""} ${dragging === card.id ? "opacity-60" : ""}`}
+                          draggable={editCards && !pending}
+                          onPointerDown={() => { dragged.current = false; }}
+                          onDragStart={(event) => {
+                            if (!editCards || pending) {
+                              event.preventDefault();
+                              return;
+                            }
+                            dragged.current = true;
+                            event.dataTransfer.setData("text/plain", card.id);
+                            event.dataTransfer.effectAllowed = "move";
+                            setDragging(card.id);
+                          }}
+                          onDragEnd={() => { setDragging(undefined); setOver(undefined); }}
+                          onDragOver={(event) => dragOver(event, card.id)}
+                          onDrop={(event) => dropAt(event, column.id, card.id)}>
+                          <DialogTrigger asChild>
+                            <Button variant="quiet" className={`h-auto min-h-0 justify-start whitespace-normal p-0 text-left text-foreground after:absolute after:inset-0 hover:bg-transparent ${editCards && !pending ? "cursor-grab active:cursor-grabbing" : ""}`}
+                              onClick={(event) => {
+                                if (dragged.current && event.detail > 0) event.preventDefault();
+                              }}>
+                              {card.title}
+                            </Button>
+                          </DialogTrigger>
+                          <CardLabels labels={card.labels} />
+                          <CardSchedule card={card} today={today} />
+                        </UiCard>
+                        <CardDetail boardId={boardId} card={card} columns={columns} cards={cards} availableTasks={availableTasks}
+                          editCards={editCards} today={today} pending={pending} run={run} message={message}
+                          close={() => setOpenedCard(undefined)} />
+                      </Dialog>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {editCards && (
+                <>
+                  {dragging && <div className={`rounded-control border border-dashed px-3 py-2 text-sm ${over === column.id ? "border-primary bg-primary/10 text-primary" : "border-muted-foreground text-muted-foreground"}`}>Soltar al final</div>}
+                  <details className="px-1 text-sm">
+                    <summary className="cursor-pointer font-semibold text-primary">Añadir tarjeta</summary>
+                    <form className="mt-2 grid justify-items-start gap-2"
+                      onSubmit={(event) => submitForm(event, run, (form) => saveBoardCard(boardId, column.id, null, form), true)}>
+                      <label className="grid w-full gap-1">Título <Input name="title" maxLength={200} required disabled={pending} /></label>
+                      <Button type="submit" size="sm" disabled={pending}>Añadir tarjeta</Button>
+                    </form>
+                  </details>
+                </>
+              )}
+            </section>
+          );
+        })}
       </div>
     </>
   );
