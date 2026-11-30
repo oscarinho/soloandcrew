@@ -20,7 +20,9 @@ esac
 command -v gh >/dev/null 2>&1 || die "falta gh"
 command -v git >/dev/null 2>&1 || die "falta git"
 cd "$(git rev-parse --show-toplevel)"
-git diff --quiet && git diff --cached --quiet || die "hay cambios sin commitear; limpia el árbol antes"
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  die "hay cambios sin commitear; limpia el árbol antes"
+fi
 
 gh pr checkout "$PR"
 BRANCH="$(git branch --show-current)"
