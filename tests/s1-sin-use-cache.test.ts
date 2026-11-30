@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "..");
 const DIRS = ["app", "lib"];
-const PATTERN = /(['"])use cache\1|unstable_cache/;
+const PATTERN = /(['"`])use cache(?::\s*[\w-]+)?\1|unstable_cache/;
 const MESSAGE = "Datos por usuario: no uses 'use cache' sin una spec que defina la llave por usuario y workspace";
 
 function walk(dir: string): string[] {
@@ -35,6 +35,9 @@ describe("S1 sin 'use cache'", () => {
   it("el patrón detecta las tres formas", () => {
     expect(PATTERN.test("'use cache';")).toBe(true);
     expect(PATTERN.test('"use cache";')).toBe(true);
+    expect(PATTERN.test("`use cache`;")).toBe(true);
+    expect(PATTERN.test("'use cache: remote';")).toBe(true);
+    expect(PATTERN.test('"use cache: private";')).toBe(true);
     expect(PATTERN.test("import { unstable_cache } from 'next/cache'")).toBe(true);
     expect(PATTERN.test("'use client';")).toBe(false);
   });
