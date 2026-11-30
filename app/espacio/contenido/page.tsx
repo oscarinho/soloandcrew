@@ -16,19 +16,21 @@ import {
 } from "@/lib/content/validation";
 import { companyNames, companyOptions, crmPermissions, currentRole } from "@/lib/crm/queries";
 import { NAME_MAX } from "@/lib/crm/validation";
+import { isKeyProvider, TEXT_PROVIDERS, type TextProvider } from "@/lib/generacion/input";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { approvePiece, createPiece, markPublished, sendToReview, updatePiece } from "./actions";
-import { BodyEditor } from "./ui";
+import { BodyEditor, DraftDialog } from "./ui";
 
 type Props = {
   searchParams: Promise<{ estado?: string; nuevo?: string; editar?: string; ok?: string; error?: string }>;
 };
 
-const COLUMNS = "id, title, body, channel, status, planned_for, timezone, company_id, published_url, updated_at";
+const COLUMNS = "id, workspace_id, title, body, channel, status, planned_for, timezone, company_id, published_url, updated_at";
 
 type Piece = {
   id: string;
+  workspace_id: string;
   title: string;
   body: string;
   channel: string;
@@ -112,10 +114,15 @@ async function Contenido({ searchParams }: Props) {
     editing = one ?? null;
   }
   const creating = canWrite && sp.nuevo === "1";
-  const [companies, names] = await Promise.all([
+  const canGenerateDraft = editing !== null && editing.workspace_id === workspaceId && editing.status !== "publicado"
+    && (role === "owner" || role === "employee");
+  const [companies, names, credentials] = await Promise.all([
     creating ? companyOptions(supabase, workspaceId) : Promise.resolve([]),
     companyNames(supabase, [...pieces.map((p) => p.company_id), editing?.company_id ?? null]),
+    canGenerateDraft ? supabase.from("gen_credential").select("provider").eq("workspace_id", workspaceId)
+      .in("provider", TEXT_PROVIDERS) : null,
   ]);
+  const draftProviders = credentials?.data?.map(({ provider }) => provider).filter(isKeyProvider) ?? [];
   const listHref = estado ? `/espacio/contenido?estado=${estado}` : "/espacio/contenido";
 
   return (
@@ -171,6 +178,8 @@ async function Contenido({ searchParams }: Props) {
           timezone={timezone}
           company={editing.company_id ? (names.get(editing.company_id) ?? null) : null}
           actions={contentActions(editing.status, { canWrite, canApprove })}
+          draftProviders={canGenerateDraft ? draftProviders : null}
+          draftProvidersUnavailable={Boolean(credentials?.error)}
           closeHref={listHref}
         />
       )}
@@ -256,12 +265,16 @@ function PieceDetail({
   timezone,
   company,
   actions,
+  draftProviders,
+  draftProvidersUnavailable,
   closeHref,
 }: {
   piece: Piece;
   timezone: string | null;
   company: string | null;
   actions: ReturnType<typeof contentActions>;
+  draftProviders: TextProvider[] | null;
+  draftProvidersUnavailable: boolean;
   closeHref: string;
 }) {
   return (
@@ -284,7 +297,7 @@ function PieceDetail({
       {actions.edit ? (
         <form action={updatePiece}>
           <input type="hidden" name="id" value={piece.id} />
-          <PieceFields piece={piece} timezone={timezone} />
+          <PieceFields key={`${piece.id}:${piece.updated_at}`} piece={piece} timezone={timezone} />
           <button type="submit">Guardar cambios</button> <Link href={closeHref}>Cerrar</Link>
         </form>
       ) : (
@@ -295,6 +308,9 @@ function PieceDetail({
       )}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem", alignItems: "center" }}>
+        {draftProviders && (
+          <DraftDialog key={piece.id} pieceId={piece.id} providers={draftProviders} providersUnavailable={draftProvidersUnavailable} />
+        )}
         {actions.sendToReview && (
           <form action={sendToReview}>
             <input type="hidden" name="id" value={piece.id} />
