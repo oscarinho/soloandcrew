@@ -1,6 +1,11 @@
 const METADATA_PATH = "/.well-known/oauth-protected-resource";
 const ALLOWED_REDIRECTS = new Set(["claude.ai", "claude.com", "localhost"]);
 
+// Auth proporciona un identificador opaco. Solo se acepta un segmento de URL.
+export function oauthAuthorizationId(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{1,512}$/.test(value) ? value : null;
+}
+
 export function oauthRedirect(value: string): URL | null {
   try {
     const url = new URL(value);

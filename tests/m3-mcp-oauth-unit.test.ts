@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { oauthRedirect, protectedResource } from "@/lib/mcp/oauth";
+import { oauthAuthorizationId, oauthRedirect, protectedResource } from "@/lib/mcp/oauth";
 import { grantOptions } from "@/lib/mcp/permissions";
 import { handleMcpRequest, type McpRpc, type McpSessionRpc } from "@/lib/mcp/server";
 
@@ -66,6 +66,14 @@ describe("M3 descubrimiento y credenciales MCP", () => {
   it.each(["https://claude.ai/callback", "https://claude.com/callback", "http://localhost:5450/callback"])(
     "permite un destino de la lista fija: %s", (url) => expect(oauthRedirect(url)?.href).toBe(url),
   );
+
+  it("acepta el identificador opaco de Auth como un segmento de URL", () => {
+    const id = "a".repeat(32);
+    expect(oauthAuthorizationId(id)).toBe(id);
+    for (const invalid of [undefined, "", "../otro", "abc%2Fotro", "abc?otro", "a".repeat(513)]) {
+      expect(oauthAuthorizationId(invalid)).toBeNull();
+    }
+  });
 
   it("parte con todos los permisos opcionales apagados y lee solo las casillas marcadas", () => {
     const data = new FormData();

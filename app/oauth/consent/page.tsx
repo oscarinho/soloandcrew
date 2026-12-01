@@ -1,9 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
-import { oauthRedirect } from "@/lib/mcp/oauth";
+import { oauthAuthorizationId, oauthRedirect } from "@/lib/mcp/oauth";
 import { GRANT_OPTIONS } from "@/lib/mcp/permissions";
-import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { decideAuthorization } from "./actions";
 
@@ -20,7 +19,7 @@ export default function ConsentPage({ searchParams }: { searchParams: SearchPara
 
 async function Consent({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const id = parseUuid(params.authorization_id);
+  const id = oauthAuthorizationId(params.authorization_id);
   if (!id) return <p role="alert">La solicitud de conexión es inválida o fue denegada.</p>;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -52,6 +51,7 @@ async function Consent({ searchParams }: { searchParams: SearchParams }) {
       <input type="hidden" name="authorization_id" value={id} />
       {params.error && <p role="alert">No se pudo autorizar la conexión. Revisa el espacio e inténtalo de nuevo.</p>}
       <p><strong>{data.client.name}</strong> solicita acceso. Volverás a <strong>{callback.hostname}</strong>.</p>
+      {data.scope && <p>El cliente solicita los permisos de identidad <code>{data.scope}</code>.</p>}
       <p>Podrá consultar las tareas de hoy, los seguimientos y el contexto que ves en el espacio elegido.</p>
       <p>No puede publicar, enviar mensajes ni contactar a nadie.</p>
       {workspaces?.length ? (

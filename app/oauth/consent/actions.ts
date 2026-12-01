@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { oauthRedirect } from "@/lib/mcp/oauth";
+import { oauthAuthorizationId, oauthRedirect } from "@/lib/mcp/oauth";
 import { grantOptions } from "@/lib/mcp/permissions";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 export async function decideAuthorization(formData: FormData) {
-  const id = parseUuid(formData.get("authorization_id"));
+  const id = oauthAuthorizationId(formData.get("authorization_id"));
   const decision = formData.get("decision");
   if (!id || (decision !== "allow" && decision !== "deny")) redirect("/oauth/consent?error=1");
   const path = `/oauth/consent?authorization_id=${encodeURIComponent(id)}`;
