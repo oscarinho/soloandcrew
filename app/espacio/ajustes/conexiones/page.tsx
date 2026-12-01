@@ -25,8 +25,8 @@ export default function ConexionesPage({ searchParams }: { searchParams: SearchP
       <PageHeader title="Conexiones" />
       <p className="max-w-prose text-muted-foreground">
         Un token personal deja que un agente compatible con MCP (por ejemplo, Claude Code) lea tus tareas de hoy, tus
-        seguimientos y el resumen de tu espacio, con tus mismos permisos. Solo lectura: no puede crear, cambiar ni
-        enviar nada.
+        seguimientos, las empresas visibles y el resumen de tu espacio, con tus mismos permisos. Si lo habilitas,
+        también puede enviar propuestas de tareas a Aprobaciones.
       </p>
       <Suspense fallback={<p>Cargando…</p>}>
         <Conexiones searchParams={searchParams} />
@@ -67,7 +67,7 @@ async function Conexiones({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      {ok === "revocado" && <p role="status">Token revocado. El agente ya no puede leer con él.</p>}
+      {ok === "revocado" && <p role="status">Token revocado. El agente ya no puede usarlo.</p>}
       {error && (
         <p role="alert" className="notice-error">
           {error}

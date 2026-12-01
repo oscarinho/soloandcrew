@@ -10,7 +10,7 @@ import { actorLabel, proposalTypeLabel, resourceTypeLabel, UNNAMED_RESOURCE } fr
 import { diffPayload, type Json } from "@/lib/approvals/proposal";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
-import { decideProposal } from "./actions";
+import { decideProposal, retryTaskProposal } from "./actions";
 
 type Proposal = Pick<
   Database["public"]["Tables"]["change_proposal"]["Row"],
@@ -139,6 +139,21 @@ async function Bandeja({ searchParams }: { searchParams: SearchParams }) {
     });
   };
 
+  const approverIds = [...deciders.values()]
+    .filter((m) => m.role === "owner" || m.role === "employee")
+    .map((m) => m.membershipId);
+  const { data: retryable } = approverIds.length
+    ? await supabase
+        .from("change_proposal")
+        .select("id, payload")
+        .eq("status", "approved")
+        .eq("proposal_type", "task.create")
+        .in("decided_by", approverIds)
+        .is("applied_at", null)
+        .order("decided_at", { ascending: false })
+        .limit(20)
+    : { data: [] };
+
   const { data: auditData } = await supabase
     .from("audit_event")
     .select("id, action, actor_type, created_at")
@@ -153,7 +168,9 @@ async function Bandeja({ searchParams }: { searchParams: SearchParams }) {
 
       {ok && (
         <p role="status" className="notice-success">
-          Propuesta {ok === "approved" ? "aprobada" : "rechazada"}. Quedó en auditoría.
+          {ok === "task-created"
+            ? "Propuesta aprobada. Tarea creada."
+            : `Propuesta ${ok === "approved" ? "aprobada" : "rechazada"}. Quedó en auditoría.`}
         </p>
       )}
       {error && (
@@ -204,6 +221,21 @@ async function Bandeja({ searchParams }: { searchParams: SearchParams }) {
           )}
         </Card>
       ))}
+
+      {!!retryable?.length && (
+        <>
+          <h2>Aprobadas recientes</h2>
+          {retryable.map((p) => (
+            <Card key={p.id}>
+              <form action={retryTaskProposal} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="proposal_id" value={p.id} />
+                <span>{diffPayload(p.payload).find((field) => field.field === "title")?.after ?? "Tarea aprobada"}</span>
+                <Button type="submit">Crear tarea</Button>
+              </form>
+            </Card>
+          ))}
+        </>
+      )}
 
       <h2>Auditoría reciente</h2>
       {audit.length === 0 ? (

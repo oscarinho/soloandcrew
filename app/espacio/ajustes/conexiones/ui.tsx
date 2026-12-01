@@ -50,6 +50,10 @@ export function CreateTokenForm({ workspaceId }: { workspaceId: string }) {
               defaultValue={TOKEN_DAYS_DEFAULT}
             />
           </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="can_propose" />
+            Permitir que proponga tareas (las apruebas tú)
+          </label>
           <button type="submit" disabled={pending}>
             {pending ? "Creando…" : "Crear token"}
           </button>

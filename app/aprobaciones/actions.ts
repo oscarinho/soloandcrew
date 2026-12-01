@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { decisionErrorMessage, parseDecision } from "@/lib/approvals/proposal";
+import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 // Aprobar o rechazar SOLO pasa por public.decide_change_proposal con la sesión
@@ -24,6 +25,31 @@ export async function decideProposal(formData: FormData) {
     redirect(`/aprobaciones?error=${encodeURIComponent(decisionErrorMessage(error))}`);
   }
 
+  if (input.approve) {
+    const { data } = await supabase
+      .from("change_proposal")
+      .select("proposal_type")
+      .eq("id", input.proposalId)
+      .single();
+    if (data?.proposal_type === "task.create") await applyTask(supabase, input.proposalId);
+  }
+
   revalidatePath("/aprobaciones");
   redirect(`/aprobaciones?ok=${input.approve ? "approved" : "rejected"}`);
+}
+
+async function applyTask(supabase: Awaited<ReturnType<typeof createClient>>, proposalId: string) {
+  const { error } = await supabase.rpc("apply_change_proposal", { p_proposal: proposalId });
+  revalidatePath("/aprobaciones");
+  if (error) redirect(`/aprobaciones?error=${encodeURIComponent("Aprobada, pero no se pudo crear la tarea")}`);
+
+  revalidatePath("/espacio");
+  revalidatePath("/espacio/tareas");
+  redirect("/aprobaciones?ok=task-created");
+}
+
+export async function retryTaskProposal(formData: FormData) {
+  const proposalId = parseUuid(formData.get("proposal_id"));
+  if (!proposalId) redirect(`/aprobaciones?error=${encodeURIComponent("Solicitud inválida.")}`);
+  await applyTask(await createClient(), proposalId);
 }

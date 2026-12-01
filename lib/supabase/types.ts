@@ -229,14 +229,14 @@ isOneToOne: false
                   ]
                 },"change_proposal": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
+                    "applied_at": string | null,"applied_ref": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant"?: string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status"?: Database["public"]['Enums']["proposal_status"],"workspace_id": string
+                    "applied_at"?: string | null,"applied_ref"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant"?: string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status"?: Database["public"]['Enums']["proposal_status"],"workspace_id": string
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"proposal_type"?: string,"proposed_by"?: string,"proposed_via_agent_grant"?: string | null,"resource_id"?: string,"resource_type"?: Database["public"]['Enums']["resource_type"],"status"?: Database["public"]['Enums']["proposal_status"],"workspace_id"?: string
+                    "applied_at"?: string | null,"applied_ref"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"proposal_type"?: string,"proposed_by"?: string,"proposed_via_agent_grant"?: string | null,"resource_id"?: string,"resource_type"?: Database["public"]['Enums']["resource_type"],"status"?: Database["public"]['Enums']["proposal_status"],"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -810,6 +810,9 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_token": string }; Returns: string
                            },
+"apply_change_proposal":
+{ Args: { "p_proposal": string }; Returns: string
+                           },
 "approve_brand_kit":
 { Args: { "p_version": string }; Returns: number
                            },
@@ -839,6 +842,9 @@ isOneToOne: false
                            },
 "create_personal_token":
 { Args: { "p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
+                           },
+"create_personal_token_v2":
+{ Args: { "p_can_propose"?: boolean,"p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
                            },
 "create_workspace":
 { Args: { "p_name": string }; Returns: string
@@ -894,8 +900,14 @@ isOneToOne: false
 "mcp_get_today":
 { Args: { "p_date"?: string,"p_token": string }; Returns: Json
                            },
+"mcp_list_companies":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "mcp_list_follow_ups":
 { Args: { "p_due_before"?: string,"p_token": string }; Returns: Json
+                           },
+"mcp_propose_task":
+{ Args: { "p_company": string,"p_due_on": string,"p_notes": string,"p_title": string,"p_token": string }; Returns: string
                            },
 "revoke_invitation":
 { Args: { "p_invitation": string }; Returns: undefined
