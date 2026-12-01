@@ -17,6 +17,7 @@ import {
 } from "@/lib/editor/schema";
 import { createClient } from "@/lib/supabase/client";
 import { finishExport, saveDesignDocument, startExport } from "../actions";
+import { DesignPrompt } from "./design-prompt";
 import { ApplyTemplateDialog, ColorField, ImportDialog, SaveTemplateDialog } from "./editor-dialogs";
 
 export type CanvasEditorProps = {
@@ -416,6 +417,10 @@ export function CanvasEditor({ id, workspaceId, title: initialTitle, document: i
         </p>
       )}
       {notice && <p role={notice.error ? "alert" : "status"} className={notice.error ? "text-sm text-destructive" : "text-sm"}>{notice.text}</p>}
+
+      {editable && (
+        <DesignPrompt getDocument={() => latest.current.doc} onApply={(next) => { commit({ doc: next }); setSelectedId(null); }} />
+      )}
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_15rem]">
         <aside aria-label="Herramientas" className="grid content-start gap-3">

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sanitizeScene, SceneError, type Scene } from "@/lib/pizarra/scene";
 import { saveWhiteboardScene } from "../actions";
+import { DrawPrompt } from "./draw-prompt";
 
 export type EditorProps = { id: string; title: string; scene: Scene; version: number; readOnly: boolean };
 
@@ -203,6 +204,8 @@ export function Editor({ id, title, scene, version, readOnly }: EditorProps) {
         <p role="alert" className="text-sm text-destructive">No se pudo guardar la pizarra. Se reintentará con el próximo cambio.</p>
       )}
       {exportError && <p role="alert" className="text-sm text-destructive">No se pudo exportar la imagen.</p>}
+
+      {!readOnly && <DrawPrompt getApi={() => api.current} />}
 
       <div className="canvas-boundary h-[calc(100dvh-14rem)] min-h-[28rem] min-w-0 overflow-hidden rounded-card border border-border">
         <Excalidraw

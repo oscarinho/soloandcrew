@@ -12,6 +12,7 @@ import { moduleLink } from "@/lib/modules/documentos";
 import type { Json } from "@/lib/supabase/types";
 import { archiveDocument, deleteDocument, updateDocumentInfo } from "../actions";
 import { NewDocument } from "../new-document";
+import { DocPrompt } from "./doc-prompt";
 
 type Doc = { id: string; title: string; content: Json; version: number; icon: string | null; tags: string[]; archived_at: string | null };
 type SaveResult = { version: number } | { conflict: true } | { error: string };
@@ -180,6 +181,7 @@ export function DocumentEditor({ document, editable, canDelete }: { document: Do
         {editable && <NewDocument parentId={id} disabled={hasDraft} />}
       </details>
       {message && <p role="status">{message}</p>}
+      {editable && !archived && <DocPrompt editor={editor} />}
       <div className="canvas-boundary isolate min-h-48 rounded-card border border-border bg-card py-2">
         <BlockNoteView editor={editor} editable={editable} theme="light"
           onChange={editable ? () => setRevision((value) => value + 1) : undefined} />

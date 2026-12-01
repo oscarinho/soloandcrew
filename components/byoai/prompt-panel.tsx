@@ -6,12 +6,13 @@ import { Select, Textarea } from "@/components/ui/input";
 import type { ByoaiMode, ByoaiResult } from "@/lib/byoai/action";
 import { PASTED_MAX } from "@/lib/byoai/extract";
 import { renderPrompt, REQUEST_MAX } from "@/lib/byoai/render";
-import { BYOAI_TEMPLATES, type ByoaiModule } from "@/lib/byoai/templates";
+import { BYOAI_TEMPLATES, type ByoaiFormat, type ByoaiModule } from "@/lib/byoai/templates";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { copyText } from "./clipboard";
 
 type Props<T> = {
   module: ByoaiModule;
+  format?: ByoaiFormat;
   context: string;
   label?: string;
   confirmLabel: string;
@@ -23,9 +24,9 @@ type Props<T> = {
 };
 
 export function PromptPanel<T>({
-  module, context, label = "Crear con tu IA", confirmLabel, action, renderPreview, canConfirm, onDone, children,
+  module, format, context, label = "Crear con tu IA", confirmLabel, action, renderPreview, canConfirm, onDone, children,
 }: Props<T>) {
-  const templates = BYOAI_TEMPLATES.filter((template) => template.module === module);
+  const templates = BYOAI_TEMPLATES.filter((template) => template.module === module && (!format || template.format === format));
   const [templateId, setTemplateId] = useState<string>(templates[0].id);
   const [request, setRequest] = useState("");
   const [pasted, setPasted] = useState("");
