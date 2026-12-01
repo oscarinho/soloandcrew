@@ -8,6 +8,10 @@ const languages: Record<ByoaiFormat, readonly string[]> = {
   tasks: ["csv", "json"],
   contacts_csv: ["csv"],
   interaction_json: ["json"],
+  excalidraw_skeleton: ["json"],
+  mermaid: ["mermaid"],
+  design_document: ["json"],
+  markdown_doc: ["markdown", "md"],
 };
 
 export function extractBlock(pasted: unknown, format: ByoaiFormat): Validation<string> {
