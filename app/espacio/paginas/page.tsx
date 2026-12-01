@@ -207,7 +207,7 @@ async function Paginas({ searchParams }: Props) {
                 </Select>
               </label>
             )}
-            <MarkdownEditor key={template ?? "blanco"} body={template ? TEMPLATES[template].body : ""} />
+            <MarkdownEditor key={template ?? "blanco"} body={template ? TEMPLATES[template].body : ""} ai />
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit">Guardar</Button> <Link href={closeHref}>Cancelar</Link>
             </div>
