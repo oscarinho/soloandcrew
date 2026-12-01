@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { workspacePromptContext } from "@/lib/byoai/workspace-context";
 import { currentRole } from "@/lib/crm/queries";
 import { createClient } from "@/lib/supabase/server";
 import { ImportWizard } from "./ui";
@@ -27,13 +28,13 @@ async function Importar() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/espacio/personas/importar")}`);
-  const { data: workspaces } = await supabase.from("workspace").select("id").order("created_at").limit(1);
-  const workspaceId = workspaces?.[0]?.id;
-  if (!workspaceId) return <p>Todavía no perteneces a ningún espacio.</p>;
+  const { data: workspaces } = await supabase.from("workspace").select("id, name").order("created_at").limit(1);
+  const workspace = workspaces?.[0];
+  if (!workspace) return <p>Todavía no perteneces a ningún espacio.</p>;
 
-  const role = await currentRole(supabase, workspaceId);
+  const role = await currentRole(supabase, workspace.id);
   if (role !== "owner" && role !== "employee") {
     return <p>Solo el dueño o un empleado pueden importar contactos.</p>;
   }
-  return <ImportWizard />;
+  return <ImportWizard context={await workspacePromptContext(supabase, workspace)} />;
 }

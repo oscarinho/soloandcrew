@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { workspacePromptContext } from "@/lib/byoai/workspace-context";
 import { plannedLabel, utcToZoned } from "@/lib/content/time";
 import {
   CHANNEL_LABEL,
@@ -20,6 +21,7 @@ import { isKeyProvider, TEXT_PROVIDERS, type TextProvider } from "@/lib/generaci
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { approvePiece, createPiece, markPublished, sendToReview, updatePiece } from "./actions";
+import { ContentPrompt, PieceMarkdownExport } from "./byoai";
 import { BodyEditor, DraftDialog } from "./ui";
 
 type Props = {
@@ -75,11 +77,12 @@ async function Contenido({ searchParams }: Props) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/espacio/contenido");
   const [{ data: ws }, { data: profile }] = await Promise.all([
-    supabase.from("workspace").select("id").order("created_at").limit(1),
+    supabase.from("workspace").select("id, name").order("created_at").limit(1),
     supabase.from("profile").select("timezone").eq("user_id", user.id).maybeSingle(),
   ]);
-  const workspaceId = ws?.[0]?.id;
-  if (!workspaceId) redirect("/espacio");
+  const workspace = ws?.[0];
+  if (!workspace) redirect("/espacio");
+  const workspaceId = workspace.id;
   const timezone = profile?.timezone ?? null;
 
   const role = await currentRole(supabase, workspaceId);
@@ -116,14 +119,20 @@ async function Contenido({ searchParams }: Props) {
   const creating = canWrite && sp.nuevo === "1";
   const canGenerateDraft = editing !== null && editing.workspace_id === workspaceId && editing.status !== "publicado"
     && (role === "owner" || role === "employee");
-  const [companies, names, credentials] = await Promise.all([
-    creating ? companyOptions(supabase, workspaceId) : Promise.resolve([]),
+  const [companies, names, credentials, promptContext] = await Promise.all([
+    creating || role === "contractor" ? companyOptions(supabase, workspaceId) : Promise.resolve([]),
     companyNames(supabase, [...pieces.map((p) => p.company_id), editing?.company_id ?? null]),
     canGenerateDraft ? supabase.from("gen_credential").select("provider").eq("workspace_id", workspaceId)
       .in("provider", TEXT_PROVIDERS) : null,
+    canWrite ? workspacePromptContext(supabase, workspace) : null,
   ]);
   const draftProviders = credentials?.data?.map(({ provider }) => provider).filter(isKeyProvider) ?? [];
   const listHref = estado ? `/espacio/contenido?estado=${estado}` : "/espacio/contenido";
+
+  const promptCompanies = role === "contractor" ? companies : undefined;
+  const aiPrompt = promptContext !== null && (role !== "contractor" || companies.length > 0)
+    ? <ContentPrompt context={promptContext} companies={promptCompanies} />
+    : null;
 
   return (
     <>
@@ -147,6 +156,8 @@ async function Contenido({ searchParams }: Props) {
         )}
         {canWrite && !creating && <Link href="/espacio/contenido?nuevo=1">+ Nueva pieza</Link>}
       </nav>
+
+      {(!editing || editing.status === "publicado") && aiPrompt}
 
       {creating && (
         <Card className="my-4 max-w-[680px]">
@@ -180,6 +191,7 @@ async function Contenido({ searchParams }: Props) {
           actions={contentActions(editing.status, { canWrite, canApprove })}
           draftProviders={canGenerateDraft ? draftProviders : null}
           draftProvidersUnavailable={Boolean(credentials?.error)}
+          aiPrompt={editing.status === "publicado" ? null : aiPrompt}
           closeHref={listHref}
         />
       )}
@@ -268,6 +280,7 @@ function PieceDetail({
   draftProviders,
   draftProvidersUnavailable,
   closeHref,
+  aiPrompt,
 }: {
   piece: Piece;
   timezone: string | null;
@@ -276,6 +289,7 @@ function PieceDetail({
   draftProviders: TextProvider[] | null;
   draftProvidersUnavailable: boolean;
   closeHref: string;
+  aiPrompt: React.ReactNode;
 }) {
   return (
     <Card className="my-4 max-w-[680px]">
@@ -307,10 +321,12 @@ function PieceDetail({
         </>
       )}
 
+      <PieceMarkdownExport key={piece.id} title={piece.title} body={piece.body} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem", alignItems: "center" }}>
         {draftProviders && (
           <DraftDialog key={piece.id} pieceId={piece.id} providers={draftProviders} providersUnavailable={draftProvidersUnavailable} />
         )}
+        {aiPrompt}
         {actions.sendToReview && (
           <form action={sendToReview}>
             <input type="hidden" name="id" value={piece.id} />

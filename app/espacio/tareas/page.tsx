@@ -8,6 +8,7 @@ import { Tabs } from "@/components/ui/tabs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { workspacePromptContext } from "@/lib/byoai/workspace-context";
 import { contactNames, crmPermissions, currentRole } from "@/lib/crm/queries";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,7 @@ import { parseMetrics } from "@/lib/tasks/metrics";
 import { memberOptions, opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRow } from "@/lib/tasks/queries";
 import { parseTaskStatus, TASK_STATUS_LABEL, TASK_STATUSES, type TaskValue } from "@/lib/tasks/validation";
 import { createTask, updateTask } from "./actions";
+import { TaskPrompt } from "./byoai";
 import { StatusForm, TaskFields, TaskFlash, TaskMeta, TaskValueBadge, WipWarning } from "./ui";
 
 type Params = {
@@ -56,9 +58,10 @@ async function Tareas({ searchParams }: Props) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/espacio/tareas");
-  const { data: ws } = await supabase.from("workspace").select("id").order("created_at").limit(1);
-  const workspaceId = ws?.[0]?.id;
-  if (!workspaceId) redirect("/espacio");
+  const { data: ws } = await supabase.from("workspace").select("id, name").order("created_at").limit(1);
+  const workspace = ws?.[0];
+  if (!workspace) redirect("/espacio");
+  const workspaceId = workspace.id;
 
   const estado = parseTaskStatus(sp.estado);
   const vista = sp.vista === "tablero" ? "tablero" : "lista";
@@ -75,9 +78,10 @@ async function Tareas({ searchParams }: Props) {
 
   let query = supabase.from("task").select(TASK_COLUMNS).eq("workspace_id", workspaceId);
   if (estado && vista === "lista") query = query.eq("status", estado);
-  const [{ data, error }, metrics] = await Promise.all([
+  const [{ data, error }, metrics, promptContext] = await Promise.all([
     query.order("due_on", { ascending: true, nullsFirst: false }).order("created_at").limit(TASK_LIMIT),
     supabase.rpc("task_metrics", { p_workspace: workspaceId }),
+    perms.canWrite && !creating ? workspacePromptContext(supabase, workspace) : null,
   ]);
   const tasks: TaskWithValue[] = data ?? [];
 
@@ -124,6 +128,8 @@ async function Tareas({ searchParams }: Props) {
           </span>
         )}
       </Tabs>
+
+      {promptContext !== null && <div className="mb-4"><TaskPrompt context={promptContext} /></div>}
 
       {perms.canWrite &&
         (creating ? (

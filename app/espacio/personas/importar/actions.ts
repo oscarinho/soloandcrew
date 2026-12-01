@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { byoaiError, type ByoaiMode, type ByoaiResult } from "@/lib/byoai/action";
+import { extractBlock } from "@/lib/byoai/extract";
 import { CSV_MAX_BYTES, parseCsv, type CsvTable } from "@/lib/csv";
 import {
   batchKey,
@@ -120,11 +122,14 @@ async function upload(formData: FormData): Promise<ImportState> {
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { step: "upload", error: "Elige un archivo CSV." };
   if (file.size > CSV_MAX_BYTES) return { step: "upload", error: "El archivo supera el límite de 1 MB." };
-  const csv = await file.text();
+  return prepareCsv(await file.text(), file.name);
+}
+
+function prepareCsv(csv: string, fileName: string): Extract<ImportState, { step: "upload" | "map" }> {
   const parsed = parseCsv(csv);
   if (!parsed.ok) return { step: "upload", error: parsed.error };
   const { headers } = parsed.value;
-  return { step: "map", csv, fileName: file.name, headers, mapping: guessMapping(headers) };
+  return { step: "map", csv, fileName, headers, mapping: guessMapping(headers) };
 }
 
 async function summarize(
@@ -162,6 +167,10 @@ export async function importStep(_prev: ImportState, formData: FormData): Promis
   const { supabase, workspaceId } = s;
 
   if (intent === "upload") return upload(formData);
+  if (intent === "paste") {
+    const csv = formData.get("csv");
+    return typeof csv === "string" ? prepareCsv(csv, "CSV pegado") : { step: "upload", error: "Pega un CSV." };
+  }
 
   const read = readCsv(formData);
   if ("error" in read) return { step: "upload", error: read.error };
@@ -191,4 +200,18 @@ export async function importStep(_prev: ImportState, formData: FormData): Promis
   }
   revalidatePath("/espacio/personas", "layout");
   return { step: "done", result: data as ImportResult };
+}
+
+
+export async function prepareContactsFromAi(
+  pasted: string, mode: ByoaiMode,
+): Promise<ByoaiResult<Extract<ImportState, { step: "map" }>>> {
+  if (mode !== "preview" && mode !== "confirm") return byoaiError("Solicitud inválida.");
+  const s = await session();
+  if ("error" in s) return byoaiError(s.error);
+  const block = extractBlock(pasted, "contacts_csv");
+  if (!block.ok) return byoaiError(block.error);
+  const state = prepareCsv(block.value, "CSV de tu IA");
+  if (state.step !== "map") return byoaiError(state.error ?? "Pega un CSV.");
+  return { stage: mode === "preview" ? "preview" : "done", data: state };
 }

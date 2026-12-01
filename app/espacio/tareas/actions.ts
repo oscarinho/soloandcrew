@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { byoaiError, type ByoaiMode, type ByoaiResult } from "@/lib/byoai/action";
+import { extractBlock } from "@/lib/byoai/extract";
+import { parseTasks, type ParsedTasks } from "@/lib/byoai/formats/tasks";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { parseTaskStatus, validateTask, validateTaskLinks } from "@/lib/tasks/validation";
@@ -85,4 +88,26 @@ export async function setTaskStatus(formData: FormData) {
   if (error || !data?.length) back(path, { error: NO_PERMISSION });
   done();
   back(path, { ok: status === "hecho" ? "hecha" : "estado" });
+}
+
+
+export async function importTasksFromAi(pasted: string, mode: ByoaiMode): Promise<ByoaiResult<ParsedTasks>> {
+  if (mode !== "preview" && mode !== "confirm") return byoaiError("Solicitud inválida.");
+  const block = extractBlock(pasted, "tasks");
+  if (!block.ok) return byoaiError(block.error);
+  const parsed = parseTasks(block.value);
+  if (parsed.error) return byoaiError(parsed.error);
+
+  const { supabase, workspaceId } = await session("/espacio/tareas");
+  if (mode === "preview") return { stage: "preview", data: parsed };
+  if (!parsed.rows.length) return byoaiError("No hay tareas válidas para crear.");
+
+  const { error } = await supabase.from("task").insert(parsed.rows.map(({ title, due_on, notes, value }) => ({
+    workspace_id: workspaceId, title, due_on, notes, value_tag: value, status: "pendiente",
+  })));
+  if (error?.code === "42501") return byoaiError("No tienes permiso para crear estas tareas.");
+  if (error) return byoaiError("No se pudieron crear las tareas.");
+
+  done();
+  return { stage: "done", data: parsed, message: `${parsed.rows.length} tareas creadas, ${parsed.skipped.length} omitidas` };
 }
