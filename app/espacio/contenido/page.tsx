@@ -1,5 +1,7 @@
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
+import { FilterPills } from "@/components/ui/filter-pills";
+import { PageHeader } from "@/components/ui/page-header";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { workspacePromptContext } from "@/lib/byoai/workspace-context";
@@ -61,8 +63,7 @@ const OK: Record<string, string> = {
 export default function ContenidoPage(props: Props) {
   return (
     <section>
-      <h1>Contenido</h1>
-      <Suspense fallback={<p>Cargando…</p>}>
+      <Suspense fallback={<><PageHeader title="Contenido" /><p>Cargando…</p></>}>
         <Contenido {...props} />
       </Suspense>
     </section>
@@ -150,6 +151,10 @@ async function Contenido({ searchParams }: Props) {
 
   return (
     <>
+      <PageHeader
+        title="Contenido"
+        actions={canWrite && !creating ? <Link className="button-link" href="/espacio/contenido?nuevo=1">+ Nueva pieza</Link> : undefined}
+      />
       {sp.ok && OK[sp.ok] && <p role="status">{OK[sp.ok]}</p>}
       {sp.error && (
         <p role="alert" style={{ color: "#b00" }}>
@@ -158,18 +163,16 @@ async function Contenido({ searchParams }: Props) {
       )}
       {error && <p role="alert">No se pudieron cargar las piezas.</p>}
 
-      <nav aria-label="Estado" style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
-        {[null, ...CONTENT_STATUSES].map((s) =>
-          s === estado ? (
-            <strong key={s ?? "todas"}>{s ? CONTENT_STATUS_LABEL[s] : "Todas"}</strong>
-          ) : (
-            <Link key={s ?? "todas"} href={s ? `/espacio/contenido?estado=${s}` : "/espacio/contenido"}>
-              {s ? CONTENT_STATUS_LABEL[s] : "Todas"}
-            </Link>
-          ),
-        )}
-        {canWrite && !creating && <Link href="/espacio/contenido?nuevo=1">+ Nueva pieza</Link>}
-      </nav>
+      <FilterPills
+        label="Estado"
+        className="mb-4"
+        items={[null, ...CONTENT_STATUSES].map((s) => ({
+          key: s ?? "todas",
+          label: s ? CONTENT_STATUS_LABEL[s] : "Todas",
+          href: s ? `/espacio/contenido?estado=${s}` : "/espacio/contenido",
+          active: s === estado,
+        }))}
+      />
 
       {(!editing || editing.status === "publicado") && promptActions}
       {profiles.error && <p role="alert">No se pudieron cargar los perfiles de marca.</p>}

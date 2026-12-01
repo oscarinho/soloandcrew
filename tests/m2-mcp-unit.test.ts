@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { MCP_ERROR_MESSAGES } from "@/lib/mcp/errors";
 import { handleMcpRequest, type McpRpc } from "@/lib/mcp/server";
 
 const token = `sc_${randomBytes(32).toString("hex")}`;
@@ -71,7 +72,7 @@ describe("M2 herramientas MCP", () => {
     rpc.mockResolvedValueOnce({ data: { can_propose: true }, error: null })
       .mockResolvedValueOnce({ data: null, error: { code: "42501", message: "Detalle interno" } });
     const { result } = await (await propose({})).json();
-    expect(result).toEqual({ isError: true, content: [{ type: "text", text: "No se pudo proponer la tarea." }] });
+    expect(result).toEqual({ isError: true, content: [{ type: "text", text: MCP_ERROR_MESSAGES["42501"] }] });
   });
 
   it("rechaza propose_task con un token de solo lectura", async () => {

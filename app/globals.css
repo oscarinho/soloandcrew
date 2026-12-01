@@ -8,7 +8,7 @@
   --muted: #f3f4f6;
   --muted-foreground: #525252;
   --primary: #92400e;
-  --primary-foreground: #1A1400;
+  --primary-foreground: #FFFFFF;
   --accent: #f0b429;
   --accent-foreground: #1a1400;
   --destructive: #b42318;
@@ -63,7 +63,8 @@
     @apply min-h-screen bg-background font-sans text-foreground antialiased;
   }
 
-  #contenido-principal.page-content {
+  /* Fondo punteado solo en las páginas de lienzo (pizarra y editor). */
+  #contenido-principal.page-content:has(> .whiteboard-wide, > .editor-wide) {
     background-image: radial-gradient(circle, #d1d5db 1px, transparent 1px);
     background-size: 22px 22px;
   }

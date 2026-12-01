@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table } from "@/components/ui/table";
-import { Tabs } from "@/components/ui/tabs";
+import { FilterPills } from "@/components/ui/filter-pills";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -57,8 +57,7 @@ function href(tab: Tab, extra: Record<string, string | number | undefined> = {})
 export default function PersonasPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section>
-      <PageHeader title="Personas" />
-      <Suspense fallback={<p>Cargando…</p>}>
+      <Suspense fallback={<><PageHeader title="Personas" /><p>Cargando…</p></>}>
         <Personas searchParams={searchParams} />
       </Suspense>
     </section>
@@ -89,26 +88,19 @@ async function Personas({ searchParams }: { searchParams: SearchParams }) {
   if (!user) redirect(`/login?next=${encodeURIComponent(href(tab))}`);
   const { data: workspaces } = await supabase.from("workspace").select("id").order("created_at").limit(1);
   const workspaceId = workspaces?.[0]?.id;
-  if (!workspaceId) return <p>Todavía no perteneces a ningún espacio.</p>;
+  if (!workspaceId) return <><PageHeader title="Personas" /><p>Todavía no perteneces a ningún espacio.</p></>;
 
   const perms = crmPermissions(await currentRole(supabase, workspaceId));
   const ctx: Ctx = { supabase, workspaceId, q, page, perms, params };
 
   return (
     <>
-      <Tabs aria-label="Listados de personas" className="mb-4">
-        {TABS.map((t) =>
-          t.key === tab ? (
-            <strong key={t.key} aria-current="page">
-              {t.label}
-            </strong>
-          ) : (
-            <Link key={t.key} href={href(t.key)}>
-              {t.label}
-            </Link>
-          ),
-        )}
-      </Tabs>
+      <PageHeader title="Personas" actions={createAction(tab, perms, Boolean(params.nuevo))} />
+      <FilterPills
+        label="Listados de personas"
+        className="mb-4"
+        items={TABS.map((t) => ({ key: t.key, label: t.label, href: href(t.key), active: t.key === tab }))}
+      />
 
       <Flash ok={params.ok} error={params.error} />
 
@@ -132,6 +124,21 @@ async function Personas({ searchParams }: { searchParams: SearchParams }) {
       {tab === "oportunidades" && <Oportunidades {...ctx} />}
     </>
   );
+}
+
+// Botón de crear de la pestaña, en la cabecera; misma lógica de permisos que los formularios.
+function createAction(tab: Tab, perms: ReturnType<typeof crmPermissions>, creating: boolean) {
+  if (creating) return undefined;
+  if (tab === "contactos" && perms.canWrite) {
+    return <Link className="button-link" href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>;
+  }
+  if (tab === "empresas" && perms.canCreateCompany) {
+    return <Link className="button-link" href={href("empresas", { nuevo: 1 })}>+ Nueva empresa</Link>;
+  }
+  if (tab === "oportunidades" && perms.canWrite) {
+    return <Link className="button-link" href={href("oportunidades", { nuevo: 1 })}>+ Nueva oportunidad</Link>;
+  }
+  return undefined;
 }
 
 function Pager({ tab, q, page, hasMore }: { tab: Tab; q: string; page: number; hasMore: boolean }) {
@@ -179,17 +186,16 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
             <Button type="submit">Crear contacto</Button> <Link href={href("contactos")}>Cancelar</Link>
           </form>
         ) : (
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Link className="button-link" href={href("contactos", { nuevo: 1 })}>+ Nuevo contacto</Link>
-            {perms.canCreateCompany && (
+          perms.canCreateCompany && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
               <Link
                 className="inline-flex min-h-10 items-center rounded-control border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted"
                 href="/espacio/personas/importar"
               >
                 Importar CSV
               </Link>
-            )}
-          </div>
+            </div>
+          )
         ))}
 
       <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay contactos." />
@@ -233,18 +239,13 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
 
   return (
     <>
-      {perms.canCreateCompany &&
-        (params.nuevo ? (
-          <form action={createCompany} className="form-card">
-            <h2>Nueva empresa</h2>
-            <CompanyFields />
-            <Button type="submit">Crear empresa</Button> <Link href={href("empresas")}>Cancelar</Link>
-          </form>
-        ) : (
-          <p>
-            <Link className="button-link mb-4" href={href("empresas", { nuevo: 1 })}>+ Nueva empresa</Link>
-          </p>
-        ))}
+      {perms.canCreateCompany && params.nuevo && (
+        <form action={createCompany} className="form-card">
+          <h2>Nueva empresa</h2>
+          <CompanyFields />
+          <Button type="submit">Crear empresa</Button> <Link href={href("empresas")}>Cancelar</Link>
+        </form>
+      )}
 
       {editing && (
         <form action={updateCompany} className="form-card">
@@ -328,18 +329,13 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
 
   return (
     <>
-      {perms.canWrite &&
-        (params.nuevo ? (
-          <form action={createOpportunity} className="form-card">
-            <h2>Nueva oportunidad</h2>
-            <OpportunityFields companies={companies} contacts={contacts} />
-            <Button type="submit">Crear oportunidad</Button> <Link href={href("oportunidades")}>Cancelar</Link>
-          </form>
-        ) : (
-          <p>
-            <Link className="button-link mb-4" href={href("oportunidades", { nuevo: 1 })}>+ Nueva oportunidad</Link>
-          </p>
-        ))}
+      {perms.canWrite && params.nuevo && (
+        <form action={createOpportunity} className="form-card">
+          <h2>Nueva oportunidad</h2>
+          <OpportunityFields companies={companies} contacts={contacts} />
+          <Button type="submit">Crear oportunidad</Button> <Link href={href("oportunidades")}>Cancelar</Link>
+        </form>
+      )}
 
       {editing && (
         <form action={updateOpportunity} className="form-card">

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { FilterPills } from "@/components/ui/filter-pills";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -36,8 +36,7 @@ type TaskWithValue = TaskRow & { value_tag: TaskValue | null };
 export default function TareasPage(props: Props) {
   return (
     <section>
-      <PageHeader title="Tareas" />
-      <Suspense fallback={<p>Cargando…</p>}>
+      <Suspense fallback={<><PageHeader title="Tareas" /><p>Cargando…</p></>}>
         <Tareas {...props} />
       </Suspense>
     </section>
@@ -103,57 +102,57 @@ async function Tareas({ searchParams }: Props) {
 
   return (
     <>
+      <PageHeader
+        title="Tareas"
+        actions={
+          perms.canWrite && !creating ? (
+            <Link className="button-link" href={href({ estado, vista: tablero, nuevo: "1" })}>+ Nueva tarea</Link>
+          ) : undefined
+        }
+      />
       <TaskFlash ok={sp.ok} error={sp.error} />
       <WipWarning wip={parseMetrics(metrics.data)?.wip} />
       <p className="mb-4"><Link href="/espacio/tareas/indicadores">Ver indicadores</Link></p>
 
-      <Tabs aria-label="Filtros de tareas" className="mb-4">
-        <span>
-          Vista: {vista === "lista" ? <strong>Lista</strong> : <Link href={href({ estado })}>Lista</Link>} ·{" "}
-          {vista === "tablero" ? <strong>Tablero</strong> : <Link href={href({ vista: "tablero" })}>Tablero</Link>}
-        </span>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <FilterPills
+          label="Vista"
+          items={[
+            { key: "lista", label: "Lista", href: href({ estado }), active: vista === "lista" },
+            { key: "tablero", label: "Tablero", href: href({ vista: "tablero" }), active: vista === "tablero" },
+          ]}
+        />
         {vista === "lista" && (
-          <span>
-            Estado: {estado ? <Link href={href({})}>Todas</Link> : <strong>Todas</strong>}
-            {TASK_STATUSES.map((s) => (
-              <span key={s}>
-                {" · "}
-                {estado === s ? (
-                  <strong>{TASK_STATUS_LABEL[s]}</strong>
-                ) : (
-                  <Link href={href({ estado: s })}>{TASK_STATUS_LABEL[s]}</Link>
-                )}
-              </span>
-            ))}
-          </span>
+          <FilterPills
+            label="Estado"
+            items={[
+              { key: "todas", label: "Todas", href: href({}), active: !estado },
+              ...TASK_STATUSES.map((s) => ({ key: s, label: TASK_STATUS_LABEL[s], href: href({ estado: s }), active: estado === s })),
+            ]}
+          />
         )}
-      </Tabs>
+      </div>
 
       {promptContext !== null && <div className="mb-4"><TaskPrompt context={promptContext} /></div>}
 
-      {perms.canWrite &&
-        (creating ? (
-          <form action={createTask} className="form-card">
-            <h2>{contactId || opportunityId ? "Nuevo seguimiento" : "Nueva tarea"}</h2>
-            {(contactId || opportunityId) && (
-              <p>
-                Para:{" "}
-                {(opportunityId && oTitles.get(opportunityId)) ||
-                  (contactId && cNames.get(contactId)) ||
-                  "registro enlazado"}
-              </p>
-            )}
-            <input type="hidden" name="back" value={createBack} />
-            {contactId && <input type="hidden" name="contact_id" value={contactId} />}
-            {opportunityId && <input type="hidden" name="opportunity_id" value={opportunityId} />}
-            <TaskFields members={members} />
-            <Button type="submit">Crear</Button> <Link href={current}>Cancelar</Link>
-          </form>
-        ) : (
-          <p>
-            <Link className="button-link mb-4" href={href({ estado, vista: tablero, nuevo: "1" })}>+ Nueva tarea</Link>
-          </p>
-        ))}
+      {creating && (
+        <form action={createTask} className="form-card">
+          <h2>{contactId || opportunityId ? "Nuevo seguimiento" : "Nueva tarea"}</h2>
+          {(contactId || opportunityId) && (
+            <p>
+              Para:{" "}
+              {(opportunityId && oTitles.get(opportunityId)) ||
+                (contactId && cNames.get(contactId)) ||
+                "registro enlazado"}
+            </p>
+          )}
+          <input type="hidden" name="back" value={createBack} />
+          {contactId && <input type="hidden" name="contact_id" value={contactId} />}
+          {opportunityId && <input type="hidden" name="opportunity_id" value={opportunityId} />}
+          <TaskFields members={members} />
+          <Button type="submit">Crear</Button> <Link href={current}>Cancelar</Link>
+        </form>
+      )}
 
       {editing && (
         <form action={updateTask} className="form-card">
