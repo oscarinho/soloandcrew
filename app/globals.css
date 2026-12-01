@@ -1,25 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fff;
+  --background: #FAF7F2;
   --foreground: #171717;
   --card: #fff;
-  --border: #e5e7eb;
-  --muted: #f3f4f6;
-  --muted-foreground: #525252;
-  --primary: #92400e;
+  --border: #D9D1C2;
+  --muted: #EFE9DD;
+  --muted-foreground: #4A453C;
+  --primary: #5A6B2B;
   --primary-foreground: #FFFFFF;
+  /* Sin uso en la UI desde U2; se conserva definido por compatibilidad. */
   --accent: #f0b429;
   --accent-foreground: #1a1400;
   --destructive: #b42318;
-  --ring: #B45309;
+  --ring: #5A6B2B;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #171717;
-  --sidebar-muted: #525252;
-  --sidebar-border: #e5e7eb;
-  --sidebar-hover: #f3f4f6;
-  --sidebar-accent: rgba(146, 64, 14, 0.10);
-  --sidebar-primary: #92400e;
+  --sidebar-muted: #4A453C;
+  --sidebar-border: #D9D1C2;
+  --sidebar-hover: #F2ECE0;
+  --sidebar-accent: rgba(90, 107, 43, 0.14);
+  --sidebar-primary: #3F4C1C;
+  --notice: #EEF1E0;
+  --notice-border: #CDD6A6;
+  --notice-foreground: #3F4C1C;
 }
 
 @theme inline {
@@ -42,15 +46,19 @@
   --color-sidebar-hover: var(--sidebar-hover);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-primary: var(--sidebar-primary);
-  --font-sans: var(--font-nunito), system-ui, sans-serif;
+  --color-notice: var(--notice);
+  --color-notice-border: var(--notice-border);
+  --color-notice-foreground: var(--notice-foreground);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-sans);
   --font-serif: var(--font-sans);
 }
 
 @theme {
-  --radius-control: 14px;
-  --radius-card: 22px;
-  --radius-panel: 28px;
-  --shadow-card: 0 1px 2px rgb(23 23 23 / 0.04), 0 10px 28px rgb(23 23 23 / 0.06);
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+  --shadow-card: 0 0 #0000;
 }
 
 @layer base {
@@ -61,12 +69,6 @@
 
   body {
     @apply min-h-screen bg-background font-sans text-foreground antialiased;
-  }
-
-  /* Fondo punteado solo en las páginas de lienzo (pizarra y editor). */
-  #contenido-principal.page-content:has(> .whiteboard-wide, > .editor-wide) {
-    background-image: radial-gradient(circle, #d1d5db 1px, transparent 1px);
-    background-size: 22px 22px;
   }
 
   .page-content .canvas-boundary {
@@ -82,6 +84,10 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  .page-content :where(h1, h2, h3):not(:where(.canvas-boundary *)) {
+    @apply font-display;
   }
 
   .page-content :where(h1):not(:where(.canvas-boundary *)) {
@@ -182,7 +188,7 @@
   }
 
   .button-link {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-control border border-accent bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground no-underline hover:bg-accent/90;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-primary bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary/90;
   }
 
   .notice-error {

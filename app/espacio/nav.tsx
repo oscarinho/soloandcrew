@@ -56,7 +56,7 @@ function NavList({ onNavigate, pendingApprovals = 0, pathname, active }: NavProp
         {pending > 0 && <Badge variant="primary" aria-hidden="true">{pending}</Badge>}
       </>
     );
-    const classes = "flex min-h-10 items-center gap-3 rounded-control px-3 py-2 text-sm";
+    const classes = "flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm";
     return (
       <li key={section.href}>
         {section.ready ? (
