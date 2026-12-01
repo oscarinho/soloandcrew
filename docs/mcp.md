@@ -11,6 +11,15 @@ Solo & Crew expone un servidor MCP en `https://soloandcrew.vercel.app/api/mcp` (
 
 La autorización de Solo & Crew vence a los 90 días. Para volver a conceder acceso, revoca la conexión en **Ajustes → Conexiones** y conéctala de nuevo en Claude. Cada cliente OAuth actúa en un solo espacio por usuario.
 
+### Si Claude dice que no puede autenticarse
+
+Pasa tras vencer o revocar una conexión: Supabase Auth puede recordar el consentimiento anterior, saltarse la pantalla de Solo & Crew y entregar un token sin concesión, así que el MCP responde 401 una y otra vez. Para reconectar:
+
+1. Entra en **Ajustes → Conexiones** y pulsa **Revocar** en la conexión OAuth, también si ya figura como vencida. Esto revoca la concesión y el consentimiento guardado en Auth.
+2. Vuelve a **Conectar** el conector en Claude. Aparecerá de nuevo la pantalla de consentimiento.
+
+Al pulsar **Permitir**, primero se aprueba la autorización y después se guarda la concesión; solo si ambas cosas salen bien vuelves a Claude. Si la aprobación falla, tu conexión anterior sigue igual. Si falla al guardar la concesión, no se devuelve nada a Claude (el código caduca solo) y la pantalla te pide repetir la conexión.
+
 ## 1. Crear un token
 
 1. Entra en **Ajustes → Conexiones** (`/espacio/ajustes/conexiones`).
@@ -50,6 +59,7 @@ Sin credencial válida el MCP devuelve `401`. Para clientes OAuth, `WWW-Authenti
 | `get_today({ date? })` | Tareas pendientes de ese día (por defecto, hoy en tu zona) y las atrasadas. |
 | `list_follow_ups({ due_before? })` | Tareas pendientes ligadas a un contacto u oportunidad hasta esa fecha (por defecto, hoy + 7 días). |
 | `get_context({})` | Nombre del espacio, tu nombre, tu rol, tu zona horaria y oportunidades abiertas por etapa. |
+| `list_companies({})` | ID y nombre de hasta 200 empresas visibles. Solo aparece si la conexión puede proponer, crear tareas, crear borradores o capturar ideas. |
 
 Ve lo mismo que tú: si eres freelancer o proveedor, solo los clientes asignados y tus tareas. Las fechas van en `AAAA-MM-DD`.
 
@@ -70,7 +80,16 @@ quien aprobó puede reintentar con **Crear tarea** en **Aprobadas recientes**.
 | `create_content_draft` | `content.draft`. Crea una pieza nueva en estado Borrador. |
 | `capture_idea` | `content.idea`. Crea una pieza nueva en estado Idea. |
 
-Cada permiso habilita solo su herramienta. Las tres acciones se auditan como acciones del agente. El agente nunca publica, aprueba, modifica piezas, envía mensajes ni contacta a nadie. Para contenido puedes indicar una empresa, un perfil de marca y un instante planificado en ISO 8601 con zona, según los permisos de tu membresía.
+Cada permiso habilita solo su herramienta, más `list_companies` para elegir el cliente (`create_task` exige `company_id`; en contenido es opcional). Las tres acciones se auditan como acciones del agente. El agente nunca publica, aprueba, modifica piezas, envía mensajes ni contacta a nadie. Para contenido puedes indicar una empresa, un perfil de marca y un instante planificado en ISO 8601 con zona, según los permisos de tu membresía.
+
+## Errores
+
+Las herramientas responden con un texto en español, sin detalles internos de la base de datos:
+
+- **Sin permiso** (la conexión no tiene el permiso o la empresa no está visible): «No tienes permiso para esto, o la empresa no está visible para tu conexión. Usa list_companies y revisa los permisos de la conexión».
+- **Datos no válidos**: «Datos no válidos: revisa título (1–200), notas (máx. 2000), fecha AAAA-MM-DD, canal y zona horaria». Si el error está en los argumentos, el mensaje indica el campo.
+- Credencial no válida, vencida o revocada: `401`.
+- Cualquier otro fallo: un mensaje genérico para reintentar.
 
 ## Revocar
 

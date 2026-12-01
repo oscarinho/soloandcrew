@@ -19,6 +19,14 @@ export default function ConsentPage({ searchParams }: { searchParams: SearchPara
 
 async function Consent({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  if (params.error === "grant") {
+    return (
+      <p role="alert">
+        No se pudo guardar la conexión y no se envió nada a la aplicación que pidió el acceso. Vuelve a conectar
+        desde esa aplicación. Si sigue fallando, revoca la conexión en Ajustes → Conexiones y vuelve a intentarlo.
+      </p>
+    );
+  }
   const id = oauthAuthorizationId(params.authorization_id);
   if (!id) return <p role="alert">La solicitud de conexión es inválida o fue denegada.</p>;
   const supabase = await createClient();
