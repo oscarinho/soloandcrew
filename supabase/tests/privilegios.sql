@@ -10,9 +10,10 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('mcp_get_today', 'mcp_list_follow_ups', 'mcp_get_context')),
+      and p.proname not in ('mcp_get_today', 'mcp_list_follow_ups', 'mcp_get_context',
+                            'mcp_list_companies', 'mcp_propose_task')),
   '{}'::text[],
-  'anon solo ejecuta en public las mcp_* de lectura por token');
+  'anon solo ejecuta en public las mcp_* autorizadas por token');
 
 select is(
   (select coalesce(array_agg(p.oid::regprocedure::text order by 1), '{}')

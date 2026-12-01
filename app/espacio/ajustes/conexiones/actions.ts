@@ -10,7 +10,7 @@ const PATH = "/espacio/ajustes/conexiones";
 
 export type CreateTokenState = { token?: string; name?: string; error?: string };
 
-// Crea un token personal de solo lectura con create_personal_token (M1a). El
+// Crea un token personal. El
 // token vuelve solo en el estado de esta acción: no va a la URL ni se guarda.
 export async function createToken(_prev: CreateTokenState, formData: FormData): Promise<CreateTokenState> {
   const workspaceId = parseUuid(formData.get("workspace_id"));
@@ -26,10 +26,11 @@ export async function createToken(_prev: CreateTokenState, formData: FormData): 
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${PATH}`);
 
-  const { data, error } = await supabase.rpc("create_personal_token", {
+  const { data, error } = await supabase.rpc("create_personal_token_v2", {
     p_workspace: workspaceId,
     p_name: name.value,
     p_days: days.value,
+    p_can_propose: formData.get("can_propose") === "on",
   });
   if (error || typeof data !== "string") return { error: "No se pudo crear el token." };
 

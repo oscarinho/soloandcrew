@@ -1,11 +1,16 @@
-// M1b — Servidor MCP de solo lectura (Streamable HTTP sin estado).
+// Servidor MCP (Streamable HTTP sin estado).
 // La lógica no toca la red: recibe una función `rpc` que llama a las RPC mcp_*
-// de M1a con el token del agente. Así se prueba con un `rpc` simulado.
+// con el token del agente. Así se prueba con un `rpc` simulado.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-export type McpRpcName = "mcp_get_today" | "mcp_list_follow_ups" | "mcp_get_context";
+export type McpRpcName =
+  | "mcp_get_today"
+  | "mcp_list_follow_ups"
+  | "mcp_get_context"
+  | "mcp_list_companies"
+  | "mcp_propose_task";
 
 export type McpRpcResult = {
   data: unknown;
@@ -52,16 +57,16 @@ const isoDate = z
   .regex(DATE_RE, "Usa el formato AAAA-MM-DD")
   .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Fecha no válida");
 
-function buildServer(token: string, rpc: McpRpc): McpServer {
+function buildServer(token: string, rpc: McpRpc, canPropose: boolean): McpServer {
   const server = new McpServer(MCP_SERVER_INFO);
 
   async function call(fn: McpRpcName, args: Record<string, unknown>) {
     const { data, error } = await rpc(fn, { p_token: token, ...args });
     if (error) {
-      return {
-        isError: true,
-        content: [{ type: "text" as const, text: "No se pudieron leer los datos. Inténtalo de nuevo." }],
-      };
+      const text = fn === "mcp_propose_task"
+        ? "No se pudo proponer la tarea."
+        : "No se pudieron leer los datos. Inténtalo de nuevo.";
+      return { isError: true, content: [{ type: "text" as const, text }] };
     }
     return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
   }
@@ -105,6 +110,38 @@ function buildServer(token: string, rpc: McpRpc): McpServer {
     async () => call("mcp_get_context", {}),
   );
 
+  if (!canPropose) return server;
+
+  server.registerTool(
+    "list_companies",
+    {
+      title: "Empresas visibles",
+      description: "Devuelve el ID y el nombre de hasta 200 empresas visibles para elegir el cliente de una propuesta.",
+      inputSchema: {},
+    },
+    async () => call("mcp_list_companies", {}),
+  );
+
+  server.registerTool(
+    "propose_task",
+    {
+      title: "Proponer tarea",
+      description: "Crea una propuesta que el dueño debe aprobar en Aprobaciones. La tarea se crea al aprobarla.",
+      inputSchema: {
+        company_id: z.guid().describe("ID del cliente, disponible en list_companies."),
+        title: z.string().trim().min(1).max(200),
+        due_on: z.iso.date().optional().describe("Fecha de vencimiento en formato AAAA-MM-DD."),
+        notes: z.string().max(2000).optional(),
+      },
+    },
+    async ({ company_id, title, due_on, notes }) => call("mcp_propose_task", {
+      p_company: company_id,
+      p_title: title,
+      p_due_on: due_on ?? null,
+      p_notes: notes ?? null,
+    }),
+  );
+
   return server;
 }
 
@@ -132,7 +169,8 @@ export async function handleMcpRequest(request: Request, rpc: McpRpc): Promise<R
     return result;
   };
 
-  const server = buildServer(token, guardedRpc);
+  const canPropose = (check.data as { can_propose?: unknown } | null)?.can_propose === true;
+  const server = buildServer(token, guardedRpc, canPropose);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
