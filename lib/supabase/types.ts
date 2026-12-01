@@ -33,14 +33,14 @@ isOneToOne: false
                   ]
                 },"agent_grant": {
                   Row: {
-                    "created_at": string,"created_by": string,"expires_at": string | null,"id": string,"name": string,"on_behalf_of": string,"revoked_at": string | null,"scopes": (string)[],"workspace_id": string
+                    "created_at": string,"created_by": string,"expires_at": string | null,"id": string,"name": string,"oauth_client_id": string | null,"on_behalf_of": string,"revoked_at": string | null,"scopes": (string)[],"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"name": string,"on_behalf_of": string,"revoked_at"?: string | null,"scopes"?: (string)[],"workspace_id": string
+                    "created_at"?: string,"created_by": string,"expires_at"?: string | null,"id"?: string,"name": string,"oauth_client_id"?: string | null,"on_behalf_of": string,"revoked_at"?: string | null,"scopes"?: (string)[],"workspace_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"name"?: string,"on_behalf_of"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"workspace_id"?: string
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string | null,"id"?: string,"name"?: string,"oauth_client_id"?: string | null,"on_behalf_of"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -846,6 +846,9 @@ isOneToOne: false
 "create_personal_token_v2":
 { Args: { "p_can_propose"?: boolean,"p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
                            },
+"create_personal_token_v3":
+{ Args: { "p_can_propose"?: boolean,"p_capture_idea"?: boolean,"p_create_draft"?: boolean,"p_create_task"?: boolean,"p_days"?: number,"p_name": string,"p_workspace": string }; Returns: string
+                           },
 "create_workspace":
 { Args: { "p_name": string }; Returns: string
                            },
@@ -894,6 +897,15 @@ isOneToOne: false
 "log_interaction":
 { Args: { "p_complete_task"?: string,"p_contact": string,"p_evidence": string,"p_next_due"?: string,"p_next_title"?: string,"p_opportunity"?: string,"p_outcome": string,"p_stage"?: Database["public"]['Enums']["opportunity_stage"],"p_summary": string }; Returns: Json
                            },
+"mcp_capture_idea":
+{ Args: { "p_body"?: string,"p_brand_profile"?: string,"p_channel": string,"p_company"?: string,"p_planned_for"?: string,"p_timezone"?: string,"p_title": string,"p_token": string }; Returns: string
+                           },
+"mcp_create_content_draft":
+{ Args: { "p_body"?: string,"p_brand_profile"?: string,"p_channel": string,"p_company"?: string,"p_planned_for"?: string,"p_timezone"?: string,"p_title": string,"p_token": string }; Returns: string
+                           },
+"mcp_create_task":
+{ Args: { "p_company": string,"p_due_on"?: string,"p_notes"?: string,"p_title": string,"p_token": string }; Returns: string
+                           },
 "mcp_get_context":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -908,6 +920,33 @@ isOneToOne: false
                            },
 "mcp_propose_task":
 { Args: { "p_company": string,"p_due_on": string,"p_notes": string,"p_title": string,"p_token": string }; Returns: string
+                           },
+"mcp_session_capture_idea":
+{ Args: { "p_body"?: string,"p_brand_profile"?: string,"p_channel": string,"p_company"?: string,"p_planned_for"?: string,"p_timezone"?: string,"p_title": string }; Returns: string
+                           },
+"mcp_session_create_content_draft":
+{ Args: { "p_body"?: string,"p_brand_profile"?: string,"p_channel": string,"p_company"?: string,"p_planned_for"?: string,"p_timezone"?: string,"p_title": string }; Returns: string
+                           },
+"mcp_session_create_task":
+{ Args: { "p_company": string,"p_due_on"?: string,"p_notes"?: string,"p_title": string }; Returns: string
+                           },
+"mcp_session_get_context":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"mcp_session_get_today":
+{ Args: { "p_date"?: string }; Returns: Json
+                           },
+"mcp_session_list_companies":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"mcp_session_list_follow_ups":
+{ Args: { "p_due_before"?: string }; Returns: Json
+                           },
+"mcp_session_propose_task":
+{ Args: { "p_company": string,"p_due_on": string,"p_notes": string,"p_title": string }; Returns: string
+                           },
+"oauth_grant_create":
+{ Args: { "p_can_propose": boolean,"p_capture_idea"?: boolean,"p_client_id": string,"p_client_name": string,"p_create_draft"?: boolean,"p_create_task"?: boolean,"p_workspace": string }; Returns: string
                            },
 "revoke_invitation":
 { Args: { "p_invitation": string }; Returns: undefined

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { GRANT_OPTIONS } from "@/lib/mcp/permissions";
 import {
   TOKEN_DAYS_DEFAULT,
   TOKEN_DAYS_MAX,
@@ -25,7 +26,7 @@ export function CreateTokenForm({ workspaceId }: { workspaceId: string }) {
           <code className="my-2 block rounded-control bg-muted p-3 font-mono text-xs break-all">{state.token}</code>
           <p>Para conectarlo a Claude Code, ejecuta en tu terminal:</p>
           <code className="my-2 block rounded-control bg-muted p-3 font-mono text-xs break-all">{claudeMcpAddCommand(state.token)}</code>
-          <p>Guárdalo como una contraseña. Quien lo tenga puede leer lo mismo que tú en este espacio.</p>
+          <p>Guárdalo como una contraseña. Quien lo tenga puede usar los permisos que elegiste para este espacio.</p>
         </div>
       ) : (
         <form action={action}>
@@ -50,10 +51,12 @@ export function CreateTokenForm({ workspaceId }: { workspaceId: string }) {
               defaultValue={TOKEN_DAYS_DEFAULT}
             />
           </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" name="can_propose" />
-            Permitir que proponga tareas (las apruebas tú)
-          </label>
+          <fieldset className="space-y-2">
+            <legend>Permisos opcionales</legend>
+            {GRANT_OPTIONS.map(({ arg, label }) => (
+              <label className="flex items-center gap-2" key={arg}><input type="checkbox" name={arg} />{label}</label>
+            ))}
+          </fieldset>
           <button type="submit" disabled={pending}>
             {pending ? "Creando…" : "Crear token"}
           </button>

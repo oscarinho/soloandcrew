@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { validateTokenDays, validateTokenName } from "@/lib/mcp/connections";
+import { grantOptions } from "@/lib/mcp/permissions";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,11 +27,11 @@ export async function createToken(_prev: CreateTokenState, formData: FormData): 
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${PATH}`);
 
-  const { data, error } = await supabase.rpc("create_personal_token_v2", {
+  const { data, error } = await supabase.rpc("create_personal_token_v3", {
     p_workspace: workspaceId,
     p_name: name.value,
     p_days: days.value,
-    p_can_propose: formData.get("can_propose") === "on",
+    ...grantOptions(formData),
   });
   if (error || typeof data !== "string") return { error: "No se pudo crear el token." };
 
@@ -38,7 +39,7 @@ export async function createToken(_prev: CreateTokenState, formData: FormData): 
   return { token: data, name: name.value };
 }
 
-// Revoca un token propio: escribe revoked_at (política agent_grant_revoke).
+// La revocación de aplicación corta el acceso aunque el JWT OAuth siga vigente.
 export async function revokeToken(formData: FormData) {
   const grantId = parseUuid(formData.get("grant_id"));
   if (!grantId) redirect(`${PATH}?error=${encodeURIComponent("Solicitud inválida.")}`);
@@ -49,11 +50,16 @@ export async function revokeToken(formData: FormData) {
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", grantId)
     .is("revoked_at", null)
-    .select("id");
+    .select("id, oauth_client_id, created_by");
   if (error || !data || data.length === 0) {
-    redirect(`${PATH}?error=${encodeURIComponent("No se pudo revocar el token.")}`);
+    redirect(`${PATH}?error=${encodeURIComponent("No se pudo revocar la conexión.")}`);
   }
 
+  const grant = data[0];
+  if (grant.oauth_client_id) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id === grant.created_by) await supabase.auth.oauth.revokeGrant({ clientId: grant.oauth_client_id });
+  }
   revalidatePath(PATH);
   redirect(`${PATH}?ok=revocado`);
 }
