@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { CHANNELS, validateContent, validateContentCompany } from "@/lib/content/validation";
+import { mcpErrorText } from "./errors";
 import { resourceMetadataUrl } from "./oauth";
 
 export type McpRpcName =
@@ -64,27 +65,50 @@ export function methodNotAllowed(): Response {
   });
 }
 
+// Mensajes en español: el agente los ve tal cual cuando falla la validación.
 const isoDate = z
-  .string()
-  .regex(DATE_RE, "Usa el formato AAAA-MM-DD")
-  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Fecha no válida");
+  .string({ error: "La fecha debe ser texto con formato AAAA-MM-DD." })
+  .regex(DATE_RE, "Usa el formato AAAA-MM-DD.")
+  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Fecha no válida: usa una fecha real en formato AAAA-MM-DD.");
 
-const taskInput = z.strictObject({
-  company_id: z.guid(),
-  title: z.string().trim().min(1).max(200),
-  due_on: z.iso.date().optional(),
-  notes: z.string().max(2000).optional(),
-});
+const guid = (field: string) => z.guid({ error: `${field} debe ser un ID con formato GUID; consúltalo con list_companies.` });
+
+const title = z
+  .string({ error: "El título es obligatorio y debe ser texto." })
+  .trim()
+  .min(1, "El título no puede estar vacío.")
+  .max(200, "El título admite como máximo 200 caracteres.");
+
+const notes = z.string({ error: "Las notas deben ser texto." }).max(2000, "Las notas admiten como máximo 2000 caracteres.");
+
+const taskFields = {
+  company_id: guid("company_id").describe("ID del cliente, disponible en list_companies."),
+  title,
+  due_on: z.iso.date({ error: "due_on debe ser una fecha real en formato AAAA-MM-DD." }).optional()
+    .describe("Fecha de vencimiento en formato AAAA-MM-DD."),
+  notes: notes.optional(),
+};
+
+const taskInput = z.strictObject(taskFields, { error: "Campo no admitido: usa company_id, title, due_on y notes." });
 
 const contentInput = z.strictObject({
-  title: z.string(),
-  body: z.string().optional(),
-  channel: z.enum(CHANNELS),
-  company_id: z.guid().optional(),
-  brand_profile_id: z.guid().optional(),
-  planned_for: z.iso.datetime({ offset: true }).optional().describe("Fecha y hora ISO 8601 con zona."),
-  timezone: z.string().max(64).optional().describe("Zona IANA, por ejemplo America/Guayaquil."),
-});
+  title: z.string({ error: "El título es obligatorio y debe ser texto." }),
+  body: z.string({ error: "El cuerpo debe ser texto." }).optional(),
+  channel: z.enum(CHANNELS, { error: `Canal no válido. Usa uno de: ${CHANNELS.join(", ")}.` }),
+  company_id: z.guid({ error: "company_id debe ser un ID con formato GUID; consúltalo con list_companies." }).optional(),
+  brand_profile_id: z.guid({ error: "brand_profile_id debe ser un ID con formato GUID." }).optional(),
+  planned_for: z.iso
+    .datetime({ offset: true, error: "planned_for debe ser fecha y hora ISO 8601 con zona, por ejemplo 2026-12-01T09:00:00-05:00." })
+    .optional()
+    .describe("Fecha y hora ISO 8601 con zona."),
+  timezone: z.string({ error: "La zona horaria debe ser texto." })
+    .max(64, "La zona horaria admite como máximo 64 caracteres.")
+    .optional()
+    .describe("Zona IANA, por ejemplo America/Guayaquil."),
+}, { error: "Campo no admitido: usa title, body, channel, company_id, brand_profile_id, planned_for y timezone." });
+
+// Qué permisos directos necesitan elegir empresa (create_task la exige; el contenido la acepta).
+const COMPANY_SCOPES = ["task.create_direct", "content.draft", "content.idea"] as const;
 
 function buildServer(rpc: McpRpc, context: McpContext | null): McpServer {
   const server = new McpServer(MCP_SERVER_INFO);
@@ -92,7 +116,7 @@ function buildServer(rpc: McpRpc, context: McpContext | null): McpServer {
   async function call(fn: McpRpcName, args: Record<string, unknown>, fallback = "No se pudieron leer los datos. Inténtalo de nuevo.") {
     const { data, error } = await rpc(fn, args);
     if (error) {
-      return { isError: true, content: [{ type: "text" as const, text: fallback }] };
+      return { isError: true, content: [{ type: "text" as const, text: mcpErrorText(error.code, fallback) }] };
     }
     return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
   }
@@ -136,28 +160,30 @@ function buildServer(rpc: McpRpc, context: McpContext | null): McpServer {
     async () => call("mcp_get_context", {}),
   );
 
-  if (context?.can_propose === true) {
+  const scopes: unknown[] = Array.isArray(context?.direct_scopes) ? context.direct_scopes : [];
+  const canPropose = context?.can_propose === true;
+
+  // La RPC solo exige `read`; se publica cuando alguna herramienta necesita elegir empresa.
+  if (canPropose || COMPANY_SCOPES.some((scope) => scopes.includes(scope))) {
     server.registerTool(
       "list_companies",
       {
         title: "Empresas visibles",
-        description: "Devuelve el ID y el nombre de hasta 200 empresas visibles para elegir el cliente de una propuesta.",
+        description:
+          "Devuelve el ID y el nombre de hasta 200 empresas visibles para elegir el cliente de una tarea o pieza. Solo lectura.",
         inputSchema: {},
       },
       async () => call("mcp_list_companies", {}),
     );
+  }
 
+  if (canPropose) {
     server.registerTool(
       "propose_task",
       {
         title: "Proponer tarea",
         description: "Crea una propuesta que el dueño debe aprobar en Aprobaciones. La tarea se crea al aprobarla.",
-        inputSchema: {
-          company_id: z.guid().describe("ID del cliente, disponible en list_companies."),
-          title: z.string().trim().min(1).max(200),
-          due_on: z.iso.date().optional().describe("Fecha de vencimiento en formato AAAA-MM-DD."),
-          notes: z.string().max(2000).optional(),
-        },
+        inputSchema: taskFields,
       },
       async ({ company_id, title, due_on, notes }) => call("mcp_propose_task", {
         p_company: company_id,
@@ -168,7 +194,6 @@ function buildServer(rpc: McpRpc, context: McpContext | null): McpServer {
     );
   }
 
-  const scopes: unknown[] = Array.isArray(context?.direct_scopes) ? context.direct_scopes : [];
   if (scopes.includes("task.create_direct")) {
     server.registerTool("create_task", {
       title: "Crear tarea",
@@ -193,7 +218,9 @@ function buildServer(rpc: McpRpc, context: McpContext | null): McpServer {
       const content = validateContent({ ...input, status: tool.status }, input.timezone);
       const company = validateContentCompany(input);
       const failure = "No se pudo crear la pieza de contenido.";
-      if (!content.ok || !company.ok) return { isError: true, content: [{ type: "text", text: failure }] };
+      // Los errores de validación son textos fijos en español, sin datos internos.
+      if (!content.ok) return { isError: true, content: [{ type: "text", text: `${failure} ${content.error}` }] };
+      if (!company.ok) return { isError: true, content: [{ type: "text", text: `${failure} ${company.error}` }] };
       return call(`mcp_${tool.name}`, {
         p_title: content.value.title,
         p_body: content.value.body,

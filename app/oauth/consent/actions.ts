@@ -34,19 +34,21 @@ export async function decideAuthorization(formData: FormData) {
 
   const workspaceId = parseUuid(formData.get("workspace_id"));
   if (!workspaceId) redirect(`${path}&error=1`);
+
+  // 1. Aprobar primero. Si falla, las concesiones previas quedan intactas.
+  const approved = await supabase.auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true });
+  const destination = approved.data && oauthRedirect(approved.data.redirect_url);
+  if (approved.error || destination?.origin !== callback.origin) redirect(`${path}&error=1`);
+
+  // 2. Solo después se crea la concesión (revoca las previas de este cliente y crea la nueva).
+  // Si falla, no se redirige: el código de autorización nunca llega al cliente y caduca.
   const grant = await supabase.rpc("oauth_grant_create", {
     p_workspace: workspaceId, p_client_id: data.client.id, p_client_name: data.client.name,
     ...grantOptions(formData),
   });
-  if (grant.error || !grant.data) redirect(`${path}&error=1`);
+  if (grant.error || !grant.data) redirect("/oauth/consent?error=grant");
 
-  const approved = await supabase.auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true });
-  const destination = approved.data && oauthRedirect(approved.data.redirect_url);
-  if (destination?.origin !== callback.origin || approved.error) {
-    await supabase.from("agent_grant").update({ revoked_at: new Date().toISOString() }).eq("id", grant.data);
-    redirect(`${path}&error=1`);
-  }
-
+  // 3. Se redirige al cliente solo si ambas cosas salieron bien.
   revalidatePath("/espacio/ajustes/conexiones");
   redirect(destination.href);
 }

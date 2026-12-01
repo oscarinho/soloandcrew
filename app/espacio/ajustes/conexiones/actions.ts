@@ -55,6 +55,10 @@ export async function revokeToken(formData: FormData) {
     redirect(`${PATH}?error=${encodeURIComponent("No se pudo revocar la conexión.")}`);
   }
 
+  // También para concesiones vencidas (siguen con revoked_at nulo): revocar en Auth marca el
+  // consentimiento como revocado y la próxima conexión vuelve a pasar por /oauth/consent, que crea la
+  // concesión. Sin esto, Auth podría saltar el consentimiento y el MCP respondería 401 en bucle.
+  // Solo se llama si quien revoca es quien creó la conexión (revokeGrant actúa sobre su sesión).
   const grant = data[0];
   if (grant.oauth_client_id) {
     const { data: { user } } = await supabase.auth.getUser();

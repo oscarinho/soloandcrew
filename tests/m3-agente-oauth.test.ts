@@ -125,6 +125,17 @@ describe.skipIf(!hasDb)("M3 aislamiento OAuth en la API de datos", () => {
     expect(audit.data).toEqual({ actor_type: "agent", actor_user_id: user, agent_grant_id: grantId });
   }
 
+  // Piezas creadas por una concesión, según la auditoría (content_piece no guarda el grant).
+  async function piecesOf(grantId: string) {
+    const audit = await admin.from("audit_event").select("target_id")
+      .eq("target_table", "content_piece").eq("action", "crm.content_piece.insert").eq("agent_grant_id", grantId);
+    expect(audit.error).toBeNull();
+    const ids = (audit.data ?? []).map((row) => row.target_id as string);
+    const pieces = await admin.from("content_piece").select("id, status").in("id", ids);
+    expect(pieces.error).toBeNull();
+    return pieces.data ?? [];
+  }
+
   it("trata como agente al JWT con client_id incluso sin concesión o con claim vacío", async () => {
     await seesNothing(asUser(owner, { client_id: randomUUID() }));
     await seesNothing(asUser(owner, { client_id: null }));
@@ -178,8 +189,11 @@ describe.skipIf(!hasDb)("M3 aislamiento OAuth en la API de datos", () => {
     const { client, id } = await grant(owner, { p_create_draft: true });
     expect((await client.rpc("mcp_session_create_content_draft", { ...contentArgs("Otra marca"), p_brand_profile: profiles.other })).error?.code).toBe("42501");
     expect((await client.rpc("mcp_session_create_content_draft", { ...contentArgs("Cuerpo largo"), p_body: "a".repeat(3001) })).error?.code).toBe("22023");
+    // La firma de mcp_session_create_content_draft no admite p_status: PostgREST no encuentra la función.
     for (const status of ["publicado", "aprobado", "revision"]) {
-      expect((await client.rpc("mcp_session_create_content_draft", { ...contentArgs("Estado bloqueado"), p_status: status })).error).not.toBeNull();
+      const withStatus = await client.rpc("mcp_session_create_content_draft", { ...contentArgs(`Estado ${status}`), p_status: status });
+      expect(withStatus.data).toBeNull();
+      expect(withStatus.error?.code).toBe("PGRST202");
     }
     const draft = await client.rpc("mcp_session_create_content_draft", { ...contentArgs("Borrador directo"), p_brand_profile: profiles.local });
     expect(draft.error).toBeNull();
@@ -190,6 +204,10 @@ describe.skipIf(!hasDb)("M3 aislamiento OAuth en la API de datos", () => {
     expect((await client.from("content_piece").update({ status: "publicado" }).eq("id", draft.data).select("id")).data).toEqual([]);
     expect((await client.rpc("mcp_session_capture_idea", contentArgs("Idea no concedida"))).error?.code).toBe("42501");
     await cannotWrite(client);
+    // Tras todos los intentos, la concesión solo dejó la pieza válida y en borrador.
+    const created = await piecesOf(id);
+    expect(created.filter((piece) => ["revision", "aprobado", "publicado"].includes(piece.status))).toEqual([]);
+    expect(created).toEqual([{ id: draft.data, status: "borrador" }]);
   });
 
   it("captura solo ideas y mantiene las acciones directas para el token personal", async () => {
@@ -197,6 +215,7 @@ describe.skipIf(!hasDb)("M3 aislamiento OAuth en la API de datos", () => {
     const idea = await client.rpc("mcp_session_capture_idea", contentArgs("Idea directa"));
     expect(idea.error).toBeNull();
     expect((await admin.from("content_piece").select("status").eq("id", idea.data).single()).data?.status).toBe("idea");
+    expect(await piecesOf(id)).toEqual([{ id: idea.data, status: "idea" }]);
     await audited(idea.data, id, owner, "content_piece");
     expect((await client.rpc("mcp_session_create_content_draft", contentArgs("Borrador no concedido"))).error?.code).toBe("42501");
 
