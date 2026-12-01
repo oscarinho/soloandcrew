@@ -4,6 +4,7 @@
 // validar el límite con lib/content/validation.
 import { useState, type FormEvent } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { TECHNICAL_TEMPLATE } from "@/lib/content/technical-template";
 import { BODY_MAX, CHANNEL_LABEL, CHANNELS, counterFor, counterLabel, type Channel } from "@/lib/content/validation";
 import { isKeyProvider, type TextProvider } from "@/lib/generacion/input";
 import { generateDraft, useDraft as applyDraft } from "./actions";
@@ -41,6 +42,11 @@ export function BodyEditor({ body, channel }: { body: string; channel: Channel }
           {c.over && ` · te pasas por ${-(c.remaining ?? 0)}`}
         </small>
       </label>
+      {!text.trim() && (
+        <button type="button" onClick={() => setText(TECHNICAL_TEMPLATE.sections.map(({ label }) => `## ${label}`).join("\n\n"))}>
+          Insertar plantilla técnica
+        </button>
+      )}
     </>
   );
 }

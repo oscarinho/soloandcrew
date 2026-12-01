@@ -5,12 +5,15 @@ import { redirect } from "next/navigation";
 import { byoaiError, type ByoaiMode, type ByoaiResult } from "@/lib/byoai/action";
 import { extractBlock } from "@/lib/byoai/extract";
 import { parsePiece, type MarkdownPiece } from "@/lib/byoai/formats/markdown-piece";
+import { parseContentImport, type ImportRow, type SkippedPiece } from "@/lib/content/import";
+import { currentRole } from "@/lib/crm/queries";
 import { buildDraftPrompt, cleanDraft } from "@/lib/content/prompt";
 import { BODY_MAX, charCount, parseChannel, validateContent, validateContentCompany, validatePublishedUrl, type Channel } from "@/lib/content/validation";
 import { getGenerationContext } from "@/lib/generacion/context";
 import { generationError, generationInputs, isKeyProvider } from "@/lib/generacion/input";
 import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/types";
 
 const PATH = "/espacio/contenido";
 const NO_PERMISSION = "No se pudo guardar. Puede que no tengas permiso sobre esa pieza o empresa.";
@@ -54,19 +57,34 @@ function preparePiece(input: Record<string, unknown>, timezone: PieceSession["ti
   return { ok: true, value: { ...fields.value, company_id: company.value } } as const;
 }
 
-async function insertPiece(
-  { supabase, workspaceId }: PieceSession,
-  piece: Extract<ReturnType<typeof preparePiece>, { ok: true }>["value"],
-) {
-  return supabase.from("content_piece")
-    .insert({ workspace_id: workspaceId, ...piece }).select("id").single();
+type NewPiece = Omit<Database["public"]["Tables"]["content_piece"]["Insert"], "workspace_id">;
+
+function insertPieces({ supabase, workspaceId }: PieceSession, pieces: NewPiece | NewPiece[]) {
+  const scoped = Array.isArray(pieces)
+    ? pieces.map((piece) => ({ ...piece, workspace_id: workspaceId }))
+    : { ...pieces, workspace_id: workspaceId };
+  return supabase.from("content_piece").insert(scoped).select("id");
+}
+
+async function readBrand(context: PieceSession, raw: FormDataEntryValue | null) {
+  if (raw === null) return { ok: true, value: undefined } as const;
+  if (raw === "") return { ok: true, value: null } as const;
+  const id = parseUuid(raw);
+  if (id) {
+    const { data } = await context.supabase.from("brand_profile").select("id")
+      .eq("workspace_id", context.workspaceId).eq("id", id).maybeSingle();
+    if (data) return { ok: true, value: data.id } as const;
+  }
+  return { ok: false, error: "Perfil de marca no válido para este espacio." } as const;
 }
 
 export async function createPiece(formData: FormData) {
   const context = await session();
   const piece = preparePiece(fields(formData), context.timezone);
   if (!piece.ok) back({ nuevo: "1", error: piece.error });
-  const { data, error } = await insertPiece(context, piece.value);
+  const brand = await readBrand(context, formData.get("brand_profile_id"));
+  if (!brand.ok) back({ nuevo: "1", error: brand.error });
+  const { data, error } = await insertPieces(context, { ...piece.value, brand_profile_id: brand.value }).single();
   if (error || !data) back({ nuevo: "1", error: NO_PERMISSION });
   done();
   back({ ok: "guardada", editar: data.id });
@@ -94,11 +112,93 @@ export async function importPieceFromAi(
   if (!piece.ok) return byoaiError(piece.error);
   if (mode === "preview") return { stage: "preview", data: parsed.value };
 
-  const { data, error } = await insertPiece(context, piece.value);
+  const { data, error } = await insertPieces(context, piece.value).single();
   if (error?.code === "42501") return byoaiError("No tienes permiso para crear esta pieza.");
   if (error || !data) return byoaiError("No se pudo guardar la pieza.");
   done();
   back({ ok: "guardada", editar: data.id });
+}
+
+type JsonPreview = Pick<ImportRow, "index" | "title" | "channel" | "planned_for" | "timezone"> & {
+  brand: string;
+  excerpt: string;
+};
+
+type JsonImportResult =
+  | { stage: "error"; error: string }
+  | { stage: "preview"; rows: JsonPreview[]; skipped: SkippedPiece[] }
+  | { stage: "saved"; created: number; skipped: SkippedPiece[] };
+
+export async function importPiecesFromJson(
+  pasted: string,
+  mode: "preview" | "confirm",
+  companyId?: string,
+): Promise<JsonImportResult> {
+  if (typeof pasted !== "string" || (mode !== "preview" && mode !== "confirm")) {
+    return { stage: "error", error: "Solicitud inválida." };
+  }
+  const context = await session();
+  const { supabase, workspaceId } = context;
+  const role = await currentRole(supabase, workspaceId);
+  if (role !== "owner" && role !== "employee" && role !== "contractor") {
+    return { stage: "error", error: "No tienes permiso para importar piezas." };
+  }
+
+  let company: string | null = null;
+  if (role === "contractor") {
+    const id = parseUuid(companyId);
+    if (id) {
+      const { data } = await supabase.from("company").select("id")
+        .eq("workspace_id", workspaceId).eq("id", id).maybeSingle();
+      company = data?.id ?? null;
+    }
+    if (!company) return { stage: "error", error: "Elige una empresa de tu alcance." };
+  }
+
+  let parsed: ReturnType<typeof parseContentImport>;
+  try {
+    parsed = parseContentImport(pasted);
+  } catch (error) {
+    return { stage: "error", error: error instanceof Error ? error.message : "El JSON no es válido." };
+  }
+  const slugs = [...new Set(parsed.rows.map((row) => row.brand))];
+  const profiles = slugs.length
+    ? await supabase.from("brand_profile").select("id, name, slug").eq("workspace_id", workspaceId).in("slug", slugs)
+    : { data: [], error: null };
+  if (profiles.error) return { stage: "error", error: "No se pudieron consultar los perfiles de marca." };
+  const brands = new Map(profiles.data?.map((profile) => [profile.slug, profile]));
+  const skipped = [...parsed.skipped];
+  const valid = parsed.rows.flatMap(({ index, brand, ...piece }) => {
+    const profile = brands.get(brand);
+    if (!profile) {
+      skipped.push({ index, error: `No existe el perfil de marca «${brand}» en este espacio.` });
+      return [];
+    }
+    return [{ index, profile, piece }];
+  });
+  skipped.sort((a, b) => a.index - b.index);
+
+  if (mode === "preview") {
+    return {
+      stage: "preview",
+      skipped,
+      rows: valid.map(({ index, profile, piece: { title, channel, planned_for, timezone, body } }) => ({
+        index, brand: `${profile.name} (${profile.slug})`, title, channel, planned_for, timezone,
+        excerpt: Array.from(body).slice(0, 240).join("") + (charCount(body) > 240 ? "…" : ""),
+      })),
+    };
+  }
+
+  if (!valid.length) return { stage: "saved", created: 0, skipped };
+  const { data, error } = await insertPieces(context, valid.map(({ profile, piece }) => ({
+    ...piece,
+    status: "borrador",
+    company_id: company,
+    brand_profile_id: profile.id,
+  })));
+  if (error || !data) return { stage: "error", error: NO_PERMISSION };
+  done();
+  return { stage: "saved", created: data.length, skipped };
 }
 
 // Edita título, texto, canal, estado (idea/borrador/revisión) y fecha. La empresa
@@ -107,16 +207,21 @@ export async function importPieceFromAi(
 export async function updatePiece(formData: FormData) {
   const id = parseUuid(formData.get("id"));
   if (!id) back({ error: "Solicitud inválida." });
-  const { supabase, timezone } = await session();
+  const context = await session();
+  const { supabase, timezone, workspaceId } = context;
   const v = validateContent(fields(formData), timezone);
   if (!v.ok) back({ editar: id, error: v.error });
+  const brand = await readBrand(context, formData.get("brand_profile_id"));
+  if (!brand.ok) back({ editar: id, error: brand.error });
   // Una pieza aprobada conserva su estado salvo que cambie el texto (lo decide el trigger).
-  const { data: current } = await supabase.from("content_piece").select("status").eq("id", id).maybeSingle();
+  const { data: current } = await supabase.from("content_piece").select("status").eq("workspace_id", workspaceId).eq("id", id).maybeSingle();
   const wasApproved = current?.status === "aprobado";
   const { status, ...rest } = v.value;
+  const update = { ...rest, brand_profile_id: brand.value };
   const { data, error } = await supabase
     .from("content_piece")
-    .update(wasApproved ? rest : { ...rest, status })
+    .update(wasApproved ? update : { ...update, status })
+    .eq("workspace_id", workspaceId)
     .eq("id", id)
     .neq("status", "publicado")
     .select("status");
@@ -187,8 +292,8 @@ export async function generateDraft(pieceId: string, provider: string, model: st
     const context = await getGenerationContext();
     if (context.status !== "ready" || !context.canGenerate) return { error: NO_DRAFT_PERMISSION };
     const { supabase, workspaceId } = context;
-    const [piece, brand] = await Promise.all([
-      supabase.from("content_piece").select("title, channel, status")
+    const [piece, kit] = await Promise.all([
+      supabase.from("content_piece").select("title, channel, status, brand_profile_id")
         .eq("workspace_id", workspaceId).eq("id", id).maybeSingle(),
       supabase.from("brand_kit_version").select("voice, voice_examples, avoid")
         .eq("workspace_id", workspaceId).eq("status", "aprobada")
@@ -197,6 +302,10 @@ export async function generateDraft(pieceId: string, provider: string, model: st
     if (piece.error || !piece.data || piece.data.status === "publicado") {
       return { error: "No se pudo abrir una pieza editable." };
     }
+    const brand = piece.data.brand_profile_id
+      ? await supabase.from("brand_profile").select("voice, voice_examples, avoid")
+        .eq("workspace_id", workspaceId).eq("id", piece.data.brand_profile_id).single()
+      : kit;
     if (brand.error) return { error: "No se pudo consultar la voz de marca." };
 
     const { title, channel } = piece.data;

@@ -47,6 +47,7 @@ export const CHANNEL_LIMIT: Record<Channel, number | null> = {
 export const TITLE_MAX = 160;
 export const BODY_MAX = 20000;
 export const URL_MAX = 2000;
+export const CONTENT_BRAND_SLUG = /^[a-z0-9-]{1,40}$/;
 
 function text(raw: unknown): string {
   return typeof raw === "string" ? raw.trim() : "";
