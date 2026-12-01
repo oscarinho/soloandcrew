@@ -207,6 +207,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"brand_profile": {
+                  Row: {
+                    "avoid": (string)[],"contact_email": string | null,"created_at": string,"created_by": string | null,"domain": string | null,"id": string,"is_default": boolean,"kind": string,"name": string,"slug": string,"updated_at": string,"voice": string | null,"voice_examples": (string)[],"workspace_email": string | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avoid"?: (string)[],"contact_email"?: string | null,"created_at"?: string,"created_by"?: string | null,"domain"?: string | null,"id"?: string,"is_default"?: boolean,"kind"?: string,"name": string,"slug": string,"updated_at"?: string,"voice"?: string | null,"voice_examples"?: (string)[],"workspace_email"?: string | null,"workspace_id": string
+                  }
+                  Update: {
+                    "avoid"?: (string)[],"contact_email"?: string | null,"created_at"?: string,"created_by"?: string | null,"domain"?: string | null,"id"?: string,"is_default"?: boolean,"kind"?: string,"name"?: string,"slug"?: string,"updated_at"?: string,"voice"?: string | null,"voice_examples"?: (string)[],"workspace_email"?: string | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "brand_profile_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspace"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"change_proposal": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"payload": NonNullable<Json>,"proposal_type": string,"proposed_by": string,"proposed_via_agent_grant": string | null,"resource_id": string,"resource_type": Database["public"]['Enums']["resource_type"],"status": Database["public"]['Enums']["proposal_status"],"workspace_id": string
@@ -293,17 +313,23 @@ isOneToOne: false
                   ]
                 },"content_piece": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"body": string,"channel": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"opportunity_id": string | null,"planned_for": string | null,"published_at": string | null,"published_url": string | null,"status": Database["public"]['Enums']["content_status"],"timezone": string,"title": string,"updated_at": string,"workspace_id": string
+                    "approved_at": string | null,"approved_by": string | null,"body": string,"brand_profile_id": string | null,"channel": string,"company_id": string | null,"created_at": string,"created_by": string | null,"id": string,"opportunity_id": string | null,"planned_for": string | null,"published_at": string | null,"published_url": string | null,"status": Database["public"]['Enums']["content_status"],"timezone": string,"title": string,"updated_at": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title": string,"updated_at"?: string,"workspace_id": string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"brand_profile_id"?: string | null,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title": string,"updated_at"?: string,"workspace_id": string
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"body"?: string,"brand_profile_id"?: string | null,"channel"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"opportunity_id"?: string | null,"planned_for"?: string | null,"published_at"?: string | null,"published_url"?: string | null,"status"?: Database["public"]['Enums']["content_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "content_piece_brand_profile_fk"
+      columns: ["workspace_id","brand_profile_id"]
+isOneToOne: false
+      referencedRelation: "brand_profile"
+      referencedColumns: ["workspace_id","id"]
+    },{
       foreignKeyName: "content_piece_workspace_id_company_id_fkey"
       columns: ["workspace_id","company_id"]
 isOneToOne: false

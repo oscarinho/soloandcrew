@@ -16,9 +16,10 @@ import {
 import { currentRole } from "@/lib/crm/queries";
 import { createClient } from "@/lib/supabase/server";
 import { approveDraft, createDraft, removeLogo, saveDraft } from "./actions";
+import { BrandProfiles } from "./profiles";
 import { LogoUpload } from "./ui";
 
-type Params = { editar?: string; ok?: string; error?: string };
+type Params = { editar?: string; ok?: string; error?: string; perfil?: string; perfilError?: string; perfilOk?: string };
 type Props = { searchParams: Promise<Params> };
 
 const COLUMNS = "id, version, status, colors, fonts, voice, voice_examples, avoid, logo_paths, approved_at";
@@ -68,7 +69,12 @@ async function Marca({ searchParams }: Props) {
   // La RLS es la autoridad; esto solo evita mostrar formularios inútiles.
   const canEdit = role === "owner" || role === "employee";
 
-  const [approvedRes, draftRes] = await Promise.all([
+  const [profiles, approvedRes, draftRes] = await Promise.all([
+    supabase
+      .from("brand_profile")
+      .select("id, name, slug, kind, domain, workspace_email, voice, voice_examples, avoid, contact_email, is_default")
+      .eq("workspace_id", workspaceId)
+      .order("name"),
     supabase
       .from("brand_kit_version")
       .select(COLUMNS)
@@ -106,6 +112,15 @@ async function Marca({ searchParams }: Props) {
         </p>
       )}
       {approvedRes.error && <p role="alert">No se pudo cargar la marca.</p>}
+
+      <BrandProfiles
+        profiles={profiles.data ?? []}
+        canEdit={canEdit}
+        unavailable={Boolean(profiles.error)}
+        selected={sp.perfil}
+        error={sp.perfilError}
+        saved={sp.perfilOk === "1"}
+      />
 
       <h2>Versión vigente</h2>
       {approved ? <BrandView version={approved} urls={urls} /> : <p>Aún no hay una versión aprobada.</p>}

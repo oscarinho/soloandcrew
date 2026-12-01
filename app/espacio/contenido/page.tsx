@@ -22,13 +22,14 @@ import { parseUuid } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { approvePiece, createPiece, markPublished, sendToReview, updatePiece } from "./actions";
 import { ContentPrompt, PieceMarkdownExport } from "./byoai";
+import { ImportJsonDialog } from "./import-json";
 import { BodyEditor, DraftDialog } from "./ui";
 
 type Props = {
   searchParams: Promise<{ estado?: string; nuevo?: string; editar?: string; ok?: string; error?: string }>;
 };
 
-const COLUMNS = "id, workspace_id, title, body, channel, status, planned_for, timezone, company_id, published_url, updated_at";
+const COLUMNS = "id, workspace_id, title, body, channel, status, planned_for, timezone, company_id, brand_profile_id, published_url, updated_at";
 
 type Piece = {
   id: string;
@@ -40,9 +41,12 @@ type Piece = {
   planned_for: string | null;
   timezone: string;
   company_id: string | null;
+  brand_profile_id: string | null;
   published_url: string | null;
   updated_at: string;
 };
+
+type BrandOption = { id: string; name: string; slug: string; is_default: boolean };
 
 const LIMIT = 300;
 
@@ -113,26 +117,36 @@ async function Contenido({ searchParams }: Props) {
   const editId = parseUuid(sp.editar);
   let editing: Piece | null = editId ? (pieces.find((p) => p.id === editId) ?? null) : null;
   if (editId && !editing) {
-    const { data: one } = await supabase.from("content_piece").select(COLUMNS).eq("id", editId).maybeSingle();
+    const { data: one } = await supabase.from("content_piece").select(COLUMNS).eq("workspace_id", workspaceId).eq("id", editId).maybeSingle();
     editing = one ?? null;
   }
   const creating = canWrite && sp.nuevo === "1";
   const canGenerateDraft = editing !== null && editing.workspace_id === workspaceId && editing.status !== "publicado"
     && (role === "owner" || role === "employee");
-  const [companies, names, credentials, promptContext] = await Promise.all([
+  const [companies, names, credentials, promptContext, profiles] = await Promise.all([
     creating || role === "contractor" ? companyOptions(supabase, workspaceId) : Promise.resolve([]),
     companyNames(supabase, [...pieces.map((p) => p.company_id), editing?.company_id ?? null]),
     canGenerateDraft ? supabase.from("gen_credential").select("provider").eq("workspace_id", workspaceId)
       .in("provider", TEXT_PROVIDERS) : null,
     canWrite ? workspacePromptContext(supabase, workspace) : null,
+    supabase.from("brand_profile").select("id, name, slug, is_default").eq("workspace_id", workspaceId).order("name"),
   ]);
   const draftProviders = credentials?.data?.map(({ provider }) => provider).filter(isKeyProvider) ?? [];
   const listHref = estado ? `/espacio/contenido?estado=${estado}` : "/espacio/contenido";
 
+  const brands = profiles.data ?? [];
+  const brandNames = new Map(brands.map(({ id, name }) => [id, name]));
   const promptCompanies = role === "contractor" ? companies : undefined;
   const aiPrompt = promptContext !== null && (role !== "contractor" || companies.length > 0)
     ? <ContentPrompt context={promptContext} companies={promptCompanies} />
     : null;
+
+  const promptActions = (
+    <div className="flex flex-wrap items-center gap-3">
+      {aiPrompt}
+      {canWrite && (role !== "contractor" || companies.length > 0) && <ImportJsonDialog companies={promptCompanies} />}
+    </div>
+  );
 
   return (
     <>
@@ -157,13 +171,14 @@ async function Contenido({ searchParams }: Props) {
         {canWrite && !creating && <Link href="/espacio/contenido?nuevo=1">+ Nueva pieza</Link>}
       </nav>
 
-      {(!editing || editing.status === "publicado") && aiPrompt}
+      {(!editing || editing.status === "publicado") && promptActions}
+      {profiles.error && <p role="alert">No se pudieron cargar los perfiles de marca.</p>}
 
       {creating && (
         <Card className="my-4 max-w-[680px]">
           <h2>Nueva pieza</h2>
           <form action={createPiece}>
-            <PieceFields timezone={timezone} />
+            <PieceFields timezone={timezone} brands={brands} />
             {companies.length > 0 && (
               <label className="field-stack">
                 Empresa (opcional)
@@ -187,11 +202,13 @@ async function Contenido({ searchParams }: Props) {
         <PieceDetail
           piece={editing}
           timezone={timezone}
+          brands={brands}
+          brand={editing.brand_profile_id ? brandNames.get(editing.brand_profile_id) : undefined}
           company={editing.company_id ? (names.get(editing.company_id) ?? null) : null}
           actions={contentActions(editing.status, { canWrite, canApprove })}
           draftProviders={canGenerateDraft ? draftProviders : null}
           draftProvidersUnavailable={Boolean(credentials?.error)}
-          aiPrompt={editing.status === "publicado" ? null : aiPrompt}
+          aiPrompt={editing.status === "publicado" ? null : promptActions}
           closeHref={listHref}
         />
       )}
@@ -216,6 +233,7 @@ async function Contenido({ searchParams }: Props) {
                     <small>
                       {channelLabel(p.channel)}
                       {p.planned_for && <> · {plannedLabel(p.planned_for, timezone)}</>}
+                      {p.brand_profile_id && brandNames.has(p.brand_profile_id) && <> · {brandNames.get(p.brand_profile_id)}</>}
                       {p.company_id && names.get(p.company_id) && <> · {names.get(p.company_id)}</>}
                     </small>
                   </li>
@@ -230,7 +248,8 @@ async function Contenido({ searchParams }: Props) {
   );
 }
 
-function PieceFields({ piece, timezone }: { piece?: Piece; timezone: string | null }) {
+function PieceFields({ piece, timezone, brands }: { piece?: Piece; timezone: string | null; brands: BrandOption[] }) {
+  const brandId = piece ? piece.brand_profile_id : brands.find((brand) => brand.is_default)?.id;
   const planned = piece?.planned_for ? utcToZoned(piece.planned_for, timezone) : null;
   return (
     <>
@@ -238,6 +257,15 @@ function PieceFields({ piece, timezone }: { piece?: Piece; timezone: string | nu
         Título
         <input name="title" required maxLength={NAME_MAX} defaultValue={piece?.title} />
       </label>
+      {brands.length > 0 && (!brandId || brands.some((brand) => brand.id === brandId)) && (
+        <label className="field-stack">
+          Perfil de marca
+          <select name="brand_profile_id" defaultValue={brandId ?? ""}>
+            <option value="">Sin perfil</option>
+            {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name} ({brand.slug})</option>)}
+          </select>
+        </label>
+      )}
       <BodyEditor body={piece?.body ?? ""} channel={parseChannel(piece?.channel) ?? "linkedin"} />
       {piece?.status === "aprobado" ? (
         <p>
@@ -276,6 +304,8 @@ function PieceDetail({
   piece,
   timezone,
   company,
+  brand,
+  brands,
   actions,
   draftProviders,
   draftProvidersUnavailable,
@@ -285,6 +315,8 @@ function PieceDetail({
   piece: Piece;
   timezone: string | null;
   company: string | null;
+  brand?: string;
+  brands: BrandOption[];
   actions: ReturnType<typeof contentActions>;
   draftProviders: TextProvider[] | null;
   draftProvidersUnavailable: boolean;
@@ -297,6 +329,7 @@ function PieceDetail({
       <p>
         {CONTENT_STATUS_LABEL[piece.status]} · {channelLabel(piece.channel)}
         {piece.planned_for && <> · {plannedLabel(piece.planned_for, timezone)}</>}
+        {brand && <> · {brand}</>}
         {company && <> · {company}</>}
       </p>
       {piece.status === "publicado" && piece.published_url && (
@@ -311,7 +344,7 @@ function PieceDetail({
       {actions.edit ? (
         <form action={updatePiece}>
           <input type="hidden" name="id" value={piece.id} />
-          <PieceFields key={`${piece.id}:${piece.updated_at}`} piece={piece} timezone={timezone} />
+          <PieceFields key={`${piece.id}:${piece.updated_at}`} piece={piece} timezone={timezone} brands={brands} />
           <button type="submit">Guardar cambios</button> <Link href={closeHref}>Cerrar</Link>
         </form>
       ) : (
