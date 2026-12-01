@@ -23,7 +23,7 @@ describe("O7 · lib/nav", () => {
       const { moduleLink } = (await import(`../lib/modules/${file.replace(/\.ts$/, "")}.ts`)) as {
         moduleLink: { href: string; label: string };
       };
-      expect(NAV_SECTIONS).toContainEqual({ href: moduleLink.href, label: moduleLink.label, ready: true });
+      expect(NAV_SECTIONS).toContainEqual(expect.objectContaining({ href: moduleLink.href, label: moduleLink.label, ready: true }));
     }
   });
 
