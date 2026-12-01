@@ -19,6 +19,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { href: "/espacio/personas", label: "Personas", ready: true, group: "principal" },
   { href: "/espacio/tareas", label: "Tareas", ready: true, group: "principal" },
   { href: "/espacio/calendario", label: "Calendario", ready: true, group: "principal" },
+  { href: "/aprobaciones", label: "Aprobaciones", ready: true, group: "principal" },
   fromModule(tableros),
   fromModule(editor),
   fromModule(pizarra),
@@ -28,7 +29,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { href: "/espacio/paginas", label: "Páginas", ready: true, group: "mas" },
   { href: "/espacio/marca", label: "Marca", ready: true, group: "mas" },
   fromModule(identidad),
-  { href: "/aprobaciones", label: "Aprobaciones", ready: true, group: "mas" },
   { href: "/espacio/ajustes", label: "Ajustes", ready: true, group: "pie" },
 ];
 
@@ -42,4 +42,23 @@ export function activeSectionHref(pathname: string, sections: readonly NavSectio
     }
   }
   return best;
+}
+
+export const APPROVALS_HREF = "/aprobaciones";
+
+// Secciones de un grupo, en el orden de NAV_SECTIONS.
+export function sectionsInGroup(group: NavSection["group"], sections: readonly NavSection[] = NAV_SECTIONS): NavSection[] {
+  return sections.filter((section) => section.group === group);
+}
+
+// Contador de pendientes: solo un entero positivo; cualquier otro valor (error, null) no pinta badge.
+export function pendingCount(count: number | null | undefined): number {
+  return typeof count === "number" && Number.isInteger(count) && count > 0 ? count : 0;
+}
+
+// Nombre accesible del enlace con contador: «Aprobaciones, 3 pendientes».
+export function pendingLinkLabel(label: string, count: number): string {
+  const n = pendingCount(count);
+  if (!n) return label;
+  return `${label}, ${n} ${n === 1 ? "pendiente" : "pendientes"}`;
 }

@@ -80,6 +80,7 @@ describe("lib/nav", () => {
       "Personas",
       "Tareas",
       "Calendario",
+      "Aprobaciones",
       "Tableros",
       "Editor",
       "Pizarra",
@@ -89,7 +90,6 @@ describe("lib/nav", () => {
       "Páginas",
       "Marca",
       "Identidad",
-      "Aprobaciones",
       "Ajustes",
     ]);
   });
