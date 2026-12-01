@@ -1,27 +1,26 @@
-// M1b — Endpoint MCP de solo lectura: POST /api/mcp con Authorization: Bearer <token>.
-// Cliente de Supabase con la anon key pública, sin sesión ni cookies: el token
-// personal es la credencial y las RPC mcp_* aplican la visibilidad del miembro.
 import { createClient } from "@supabase/supabase-js";
-import { handleMcpRequest, methodNotAllowed, type McpRpc } from "@/lib/mcp/server";
+import { handleMcpRequest, methodNotAllowed, type McpSessionRpc } from "@/lib/mcp/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/types";
 
-// Runtime Node.js por defecto: `export const runtime` no es compatible con
-// cacheComponents. Sin caché: es POST y la respuesta lleva Cache-Control: no-store.
-
-function rpcClient(): McpRpc {
+function supabaseClient(jwt?: string) {
   const { url, anonKey } = getSupabaseEnv();
-  const supabase = createClient<Database>(url, anonKey, {
+  return createClient<Database>(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: jwt ? { headers: { Authorization: `Bearer ${jwt}` } } : undefined,
   });
-  return async (fn, args) => {
-    const { data, error } = await supabase.rpc(fn, args as never);
-    return { data, error: error ? { code: error.code, message: error.message } : null };
-  };
+}
+
+async function connectOAuth(jwt: string): Promise<McpSessionRpc | null> {
+  const supabase = supabaseClient(jwt);
+  const { data, error } = await supabase.auth.getClaims(jwt);
+  if (error || typeof data?.claims.client_id !== "string" || !data.claims.client_id) return null;
+  return async (fn, args) => supabase.rpc(fn, args as never);
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return handleMcpRequest(request, rpcClient());
+  const personal = supabaseClient();
+  return handleMcpRequest(request, async (fn, args) => personal.rpc(fn, args as never), { connect: connectOAuth });
 }
 
 export function GET(): Response {

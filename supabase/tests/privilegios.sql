@@ -11,7 +11,8 @@ select is(
     where n.nspname = 'public'
       and has_function_privilege('anon', p.oid, 'execute')
       and p.proname not in ('mcp_get_today', 'mcp_list_follow_ups', 'mcp_get_context',
-                            'mcp_list_companies', 'mcp_propose_task')),
+                            'mcp_list_companies', 'mcp_propose_task',
+                            'mcp_create_task', 'mcp_create_content_draft', 'mcp_capture_idea')),
   '{}'::text[],
   'anon solo ejecuta en public las mcp_* autorizadas por token');
 

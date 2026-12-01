@@ -1,16 +1,22 @@
 // Servidor MCP (Streamable HTTP sin estado).
-// La lógica no toca la red: recibe una función `rpc` que llama a las RPC mcp_*
-// con el token del agente. Así se prueba con un `rpc` simulado.
+// Las credenciales y el acceso a Supabase se inyectan para probar el protocolo.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { CHANNELS, validateContent, validateContentCompany } from "@/lib/content/validation";
+import { resourceMetadataUrl } from "./oauth";
 
 export type McpRpcName =
   | "mcp_get_today"
   | "mcp_list_follow_ups"
   | "mcp_get_context"
   | "mcp_list_companies"
-  | "mcp_propose_task";
+  | "mcp_propose_task"
+  | "mcp_create_task"
+  | "mcp_create_content_draft"
+  | "mcp_capture_idea";
+
+export type McpSessionRpcName = McpRpcName extends `mcp_${infer Name}` ? `mcp_session_${Name}` : never;
 
 export type McpRpcResult = {
   data: unknown;
@@ -18,6 +24,10 @@ export type McpRpcResult = {
 };
 
 export type McpRpc = (fn: McpRpcName, args: Record<string, unknown>) => Promise<McpRpcResult>;
+
+export type McpSessionRpc = (fn: McpSessionRpcName, args: Record<string, unknown>) => Promise<McpRpcResult>;
+type OAuthAccess = { connect: (jwt: string) => Promise<McpSessionRpc | null> };
+type McpContext = { can_propose?: unknown; direct_scopes?: unknown };
 
 export const MCP_SERVER_INFO = { name: "soloandcrew", version: "0.1.0" } as const;
 
@@ -32,16 +42,18 @@ const noStore = { "Cache-Control": "no-store" };
 // Extrae el token de `Authorization: Bearer <token>`. Devuelve null si falta o
 // no tiene el formato de un token personal.
 export function bearerToken(header: string | null): string | null {
-  if (!header) return null;
-  const match = /^Bearer\s+(\S+)\s*$/i.exec(header);
-  if (!match) return null;
-  return TOKEN_RE.test(match[1]) ? match[1] : null;
+  const value = readBearer(header);
+  return value && TOKEN_RE.test(value) ? value : null;
 }
 
-export function unauthorized(): Response {
+function readBearer(header: string | null) {
+  return header?.match(/^Bearer\s+(\S+)\s*$/i)?.[1] ?? null;
+}
+
+export function unauthorized(metadata?: string): Response {
   return new Response(JSON.stringify({ error: "Token no válido o ausente" }), {
     status: 401,
-    headers: { ...noStore, "Content-Type": "application/json", "WWW-Authenticate": "Bearer" },
+    headers: { ...noStore, "Content-Type": "application/json", "WWW-Authenticate": metadata ? `Bearer resource_metadata="${metadata}"` : "Bearer" },
   });
 }
 
@@ -57,16 +69,30 @@ const isoDate = z
   .regex(DATE_RE, "Usa el formato AAAA-MM-DD")
   .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Fecha no válida");
 
-function buildServer(token: string, rpc: McpRpc, canPropose: boolean): McpServer {
+const taskInput = z.strictObject({
+  company_id: z.guid(),
+  title: z.string().trim().min(1).max(200),
+  due_on: z.iso.date().optional(),
+  notes: z.string().max(2000).optional(),
+});
+
+const contentInput = z.strictObject({
+  title: z.string(),
+  body: z.string().optional(),
+  channel: z.enum(CHANNELS),
+  company_id: z.guid().optional(),
+  brand_profile_id: z.guid().optional(),
+  planned_for: z.iso.datetime({ offset: true }).optional().describe("Fecha y hora ISO 8601 con zona."),
+  timezone: z.string().max(64).optional().describe("Zona IANA, por ejemplo America/Guayaquil."),
+});
+
+function buildServer(rpc: McpRpc, context: McpContext | null): McpServer {
   const server = new McpServer(MCP_SERVER_INFO);
 
-  async function call(fn: McpRpcName, args: Record<string, unknown>) {
-    const { data, error } = await rpc(fn, { p_token: token, ...args });
+  async function call(fn: McpRpcName, args: Record<string, unknown>, fallback = "No se pudieron leer los datos. Inténtalo de nuevo.") {
+    const { data, error } = await rpc(fn, args);
     if (error) {
-      const text = fn === "mcp_propose_task"
-        ? "No se pudo proponer la tarea."
-        : "No se pudieron leer los datos. Inténtalo de nuevo.";
-      return { isError: true, content: [{ type: "text" as const, text }] };
+      return { isError: true, content: [{ type: "text" as const, text: fallback }] };
     }
     return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
   }
@@ -110,37 +136,75 @@ function buildServer(token: string, rpc: McpRpc, canPropose: boolean): McpServer
     async () => call("mcp_get_context", {}),
   );
 
-  if (!canPropose) return server;
-
-  server.registerTool(
-    "list_companies",
-    {
-      title: "Empresas visibles",
-      description: "Devuelve el ID y el nombre de hasta 200 empresas visibles para elegir el cliente de una propuesta.",
-      inputSchema: {},
-    },
-    async () => call("mcp_list_companies", {}),
-  );
-
-  server.registerTool(
-    "propose_task",
-    {
-      title: "Proponer tarea",
-      description: "Crea una propuesta que el dueño debe aprobar en Aprobaciones. La tarea se crea al aprobarla.",
-      inputSchema: {
-        company_id: z.guid().describe("ID del cliente, disponible en list_companies."),
-        title: z.string().trim().min(1).max(200),
-        due_on: z.iso.date().optional().describe("Fecha de vencimiento en formato AAAA-MM-DD."),
-        notes: z.string().max(2000).optional(),
+  if (context?.can_propose === true) {
+    server.registerTool(
+      "list_companies",
+      {
+        title: "Empresas visibles",
+        description: "Devuelve el ID y el nombre de hasta 200 empresas visibles para elegir el cliente de una propuesta.",
+        inputSchema: {},
       },
-    },
-    async ({ company_id, title, due_on, notes }) => call("mcp_propose_task", {
-      p_company: company_id,
-      p_title: title,
-      p_due_on: due_on ?? null,
-      p_notes: notes ?? null,
-    }),
-  );
+      async () => call("mcp_list_companies", {}),
+    );
+
+    server.registerTool(
+      "propose_task",
+      {
+        title: "Proponer tarea",
+        description: "Crea una propuesta que el dueño debe aprobar en Aprobaciones. La tarea se crea al aprobarla.",
+        inputSchema: {
+          company_id: z.guid().describe("ID del cliente, disponible en list_companies."),
+          title: z.string().trim().min(1).max(200),
+          due_on: z.iso.date().optional().describe("Fecha de vencimiento en formato AAAA-MM-DD."),
+          notes: z.string().max(2000).optional(),
+        },
+      },
+      async ({ company_id, title, due_on, notes }) => call("mcp_propose_task", {
+        p_company: company_id,
+        p_title: title,
+        p_due_on: due_on ?? null,
+        p_notes: notes ?? null,
+      }, "No se pudo proponer la tarea."),
+    );
+  }
+
+  const scopes: unknown[] = Array.isArray(context?.direct_scopes) ? context.direct_scopes : [];
+  if (scopes.includes("task.create_direct")) {
+    server.registerTool("create_task", {
+      title: "Crear tarea",
+      description: "Crea una tarea directamente. No publica ni contacta a nadie.",
+      inputSchema: taskInput,
+    }, async ({ company_id, title, due_on, notes }) => call("mcp_create_task", {
+      p_company: company_id, p_title: title, p_due_on: due_on ?? null, p_notes: notes ?? null,
+    }, "No se pudo crear la tarea."));
+  }
+
+  const contentTools = [
+    { name: "create_content_draft", scope: "content.draft", title: "Crear borrador", status: "borrador" },
+    { name: "capture_idea", scope: "content.idea", title: "Capturar idea", status: "idea" },
+  ] as const;
+  for (const tool of contentTools) {
+    if (!scopes.includes(tool.scope)) continue;
+    server.registerTool(tool.name, {
+      title: tool.title,
+      description: `Crea una pieza de contenido en estado ${tool.status}. No publica ni contacta a nadie.`,
+      inputSchema: contentInput,
+    }, async (input) => {
+      const content = validateContent({ ...input, status: tool.status }, input.timezone);
+      const company = validateContentCompany(input);
+      const failure = "No se pudo crear la pieza de contenido.";
+      if (!content.ok || !company.ok) return { isError: true, content: [{ type: "text", text: failure }] };
+      return call(`mcp_${tool.name}`, {
+        p_title: content.value.title,
+        p_body: content.value.body,
+        p_channel: content.value.channel,
+        p_company: company.value,
+        p_brand_profile: input.brand_profile_id ?? null,
+        p_planned_for: input.planned_for ?? null,
+        p_timezone: input.timezone ? content.value.timezone : null,
+      }, failure);
+    });
+  }
 
   return server;
 }
@@ -148,20 +212,32 @@ function buildServer(token: string, rpc: McpRpc, canPropose: boolean): McpServer
 // Atiende un POST MCP. Sin token válido: 401 con WWW-Authenticate: Bearer.
 // El token se valida antes de cualquier mensaje (también `initialize` y
 // `tools/list`) para que un token revocado nunca vea el servidor.
-export async function handleMcpRequest(request: Request, rpc: McpRpc): Promise<Response> {
-  const token = bearerToken(request.headers.get("authorization"));
-  if (!token) return unauthorized();
+export async function handleMcpRequest(request: Request, personalRpc: McpRpc, oauth?: OAuthAccess): Promise<Response> {
+  const value = readBearer(request.headers.get("authorization"));
+  const personal = value !== null && TOKEN_RE.test(value);
+  const metadata = !personal && oauth ? resourceMetadataUrl(request.url) : undefined;
+  if (!value) return unauthorized(metadata);
 
-  const check = await rpc("mcp_get_context", { p_token: token });
+  let rpc: McpRpc;
+  if (personal) {
+    rpc = (fn, args) => personalRpc(fn, { ...args, p_token: value });
+  } else {
+    if (!oauth || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(value)) return unauthorized(metadata);
+    const sessionRpc = await oauth.connect(value);
+    if (!sessionRpc) return unauthorized(metadata);
+    rpc = (fn, args) => sessionRpc(`mcp_session_${fn.slice(4)}` as McpSessionRpcName, args);
+  }
+
+  const check = await rpc("mcp_get_context", {});
   if (check.error) {
-    if (check.error.code === INVALID_TOKEN) return unauthorized();
+    if (check.error.code === INVALID_TOKEN) return unauthorized(metadata);
     return new Response(JSON.stringify({ error: "Servicio no disponible" }), {
       status: 503,
       headers: { ...noStore, "Content-Type": "application/json" },
     });
   }
 
-  // Si el token se revoca entre la validación y la herramienta, también 401.
+  // También se comprueba la revocación entre la validación y la herramienta.
   let revoked = false;
   const guardedRpc: McpRpc = async (fn, args) => {
     const result = await rpc(fn, args);
@@ -169,8 +245,7 @@ export async function handleMcpRequest(request: Request, rpc: McpRpc): Promise<R
     return result;
   };
 
-  const canPropose = (check.data as { can_propose?: unknown } | null)?.can_propose === true;
-  const server = buildServer(token, guardedRpc, canPropose);
+  const server = buildServer(guardedRpc, check.data as McpContext | null);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -179,7 +254,7 @@ export async function handleMcpRequest(request: Request, rpc: McpRpc): Promise<R
   try {
     await server.connect(transport);
     const response = await transport.handleRequest(request);
-    if (revoked) return unauthorized();
+    if (revoked) return unauthorized(metadata);
     const body = await response.text();
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "no-store");
