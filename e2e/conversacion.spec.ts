@@ -10,7 +10,8 @@ test("registrar conversación desde Hoy con siguiente paso", async ({ page, cont
   await page.goto("/espacio");
   await page.getByLabel("Buscar contacto").fill("Carla");
   await page.getByRole("button", { name: "Buscar" }).click();
-  await page.getByRole("link", { name: "Carla Sin Empresa" }).click();
+  await page.getByRole("region", { name: "Registrar conversación" })
+    .getByRole("link", { name: "Carla Sin Empresa", exact: true }).click();
   await expect(page).toHaveURL(/registrar=1/);
 
   await page.locator('textarea[name="summary"]').fill("Llamada de prueba: le interesa la propuesta.");

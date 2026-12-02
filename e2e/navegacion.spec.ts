@@ -38,6 +38,7 @@ test("en 390 px las pestañas abren la sección activa y Más abre la hoja agrup
   await expect(tabs.getByRole("link", { name: "Hoy" })).toHaveAttribute("aria-current", "page");
   await tabs.getByRole("link", { name: "Tareas" }).click();
   await expect(tabs.getByRole("link", { name: "Tareas" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("main").getByRole("link", { name: /Nueva tarea/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Secciones del espacio" })).toHaveCount(0);
   await tabs.getByRole("button", { name: "Más" }).click();
   const sheet = page.getByRole("dialog", { name: "Más" });
