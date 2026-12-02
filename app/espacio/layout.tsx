@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { defaultDisplayName } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell, AppShellSkeleton } from "@/components/shell/app-shell";
-import { pendingCount } from "@/lib/nav";
+import { countPendingApprovals } from "@/lib/approvals/count";
 
 export default function EspacioLayout({ children }: LayoutProps<"/espacio">) {
   return (
@@ -24,8 +24,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const [{ data: workspaces }, { data: profile }, pending] = await Promise.all([
     supabase.from("workspace").select("id, name").order("created_at").limit(1),
     supabase.from("profile").select("display_name").eq("user_id", user.id).maybeSingle(),
-    // La RLS ya filtra las propuestas visibles; si falla, sin contador.
-    supabase.from("change_proposal").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    countPendingApprovals(supabase),
   ]);
   const workspace = workspaces?.[0];
   const displayName = profile?.display_name ?? defaultDisplayName(user);
@@ -34,7 +33,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     <AppShell
       workspaceName={workspace?.name ?? "Solo & Crew"}
       displayName={displayName}
-      pendingApprovals={pending.error ? 0 : pendingCount(pending.count)}
+      pendingApprovals={pending}
     >
       {workspace ? children : <p>Aún no tienes un espacio. Vuelve a entrar para crearlo.</p>}
     </AppShell>

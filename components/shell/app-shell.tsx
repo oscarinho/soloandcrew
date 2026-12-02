@@ -1,8 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { EspacioNav, EspacioNavStatic } from "@/app/espacio/nav";
+import { EspacioTabs, EspacioTabsStatic } from "@/app/espacio/tabs";
 import { Brand } from "./brand";
 import { ContentSkeleton } from "./content-skeleton";
-import { MobileNav } from "./mobile-nav";
 import { UserMenu } from "./user-menu";
 
 // Fallback del layout mientras se resuelven sesión y espacio: misma estructura
@@ -11,10 +11,10 @@ export function AppShellSkeleton() {
   return (
     <Frame
       nav={<Suspense fallback={<EspacioNavStatic />}><EspacioNav /></Suspense>}
+      tabs={<Suspense fallback={<EspacioTabsStatic />}><EspacioTabs /></Suspense>}
       header={
         <>
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <MobileNav />
             <span aria-hidden="true" className="h-4 w-32 rounded-control bg-muted" />
           </div>
           <span aria-hidden="true" className="size-8 rounded-full bg-muted" />
@@ -37,10 +37,10 @@ export function AppShell({ workspaceName, displayName, pendingApprovals = 0, chi
   return (
     <Frame
       nav={<EspacioNav pendingApprovals={pendingApprovals} />}
+      tabs={<EspacioTabs pendingApprovals={pendingApprovals} />}
       header={
         <>
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <MobileNav pendingApprovals={pendingApprovals} />
             <span className="min-w-0 truncate text-sm font-semibold">{workspaceName}</span>
           </div>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -55,13 +55,13 @@ export function AppShell({ workspaceName, displayName, pendingApprovals = 0, chi
   );
 }
 
-function Frame({ nav, header, children }: { nav: ReactNode; header: ReactNode; children: ReactNode }) {
+function Frame({ nav, tabs, header, children }: { nav: ReactNode; tabs: ReactNode; header: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:bg-sidebar">
+    <div className="min-h-screen md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:bg-sidebar">
       <a href="#contenido-principal" className="sr-only z-50 rounded-control bg-card p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Ir al contenido
       </a>
-      <aside className="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-6 text-sidebar-foreground lg:block">
+      <aside className="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-6 text-sidebar-foreground md:block">
         <div className="mb-8 px-2"><Brand /></div>
         {nav}
       </aside>
@@ -71,10 +71,11 @@ function Frame({ nav, header, children }: { nav: ReactNode; header: ReactNode; c
             {header}
           </div>
         </header>
-        <main id="contenido-principal" tabIndex={-1} className="page-content mx-auto w-full max-w-6xl min-w-0 px-4 pt-7 pb-12 sm:px-7 sm:pt-9 lg:px-9">
+        <main id="contenido-principal" tabIndex={-1} className="page-content mx-auto w-full max-w-6xl min-w-0 px-4 pt-7 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-7 sm:pt-9 md:pb-12 lg:px-9">
           {children}
         </main>
       </div>
+      {tabs}
     </div>
   );
 }

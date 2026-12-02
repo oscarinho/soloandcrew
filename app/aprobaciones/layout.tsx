@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell, AppShellSkeleton } from "@/components/shell/app-shell";
-import { pendingCount } from "@/lib/nav";
+import { countPendingApprovals } from "@/lib/approvals/count";
 import { defaultDisplayName } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,15 +16,14 @@ async function ApprovalsShell({ children }: { children: ReactNode }) {
   const [{ data: workspaces }, { data: profile }, pending] = await Promise.all([
     supabase.from("workspace").select("id, name").order("created_at").limit(1),
     supabase.from("profile").select("display_name").eq("user_id", user.id).maybeSingle(),
-    // La RLS ya filtra las propuestas visibles; si falla, sin contador.
-    supabase.from("change_proposal").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    countPendingApprovals(supabase),
   ]);
 
   return (
     <AppShell
       workspaceName={workspaces?.[0]?.name ?? "Solo & Crew"}
       displayName={profile?.display_name ?? defaultDisplayName(user)}
-      pendingApprovals={pending.error ? 0 : pendingCount(pending.count)}
+      pendingApprovals={pending}
     >
       {children}
     </AppShell>
