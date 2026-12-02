@@ -127,8 +127,8 @@ async function Hoy({ searchParams }: Props) {
       </header>
 
       {canWrite && (
-        <Card className="space-y-2.5 p-4 sm:p-5">
-          <h2>Registrar conversación</h2>
+        <Card aria-labelledby="hoy-conversacion" className="space-y-2.5 p-4 sm:p-5">
+          <h2 id="hoy-conversacion">Registrar conversación</h2>
           <form action="/espacio" method="get" className="flex w-full items-center gap-2">
             <Input
               name="contacto"
