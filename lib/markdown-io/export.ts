@@ -1,5 +1,5 @@
 import type { BlockNoteEditor, PartialBlock } from "@blocknote/core";
-import { strToU8, zipSync } from "fflate";
+import { deflateSync, strToU8, zipSync, type Zippable } from "fflate";
 import { attachmentRoute } from "./attachments";
 import { inlineLink, linkDestination, outsideCode, relativeLink } from "./obsidian";
 import type { Json } from "@/lib/supabase/types";
@@ -9,8 +9,10 @@ export type ExportDoc = Metadata & { id: string; parent_id: string | null; conte
 export type ExportAsset = { filename: string; bytes: Uint8Array };
 
 export function exportStem(title: string) {
-  return Array.from(title.normalize("NFC").replace(/[\p{Cc}<>:"/\\|?*#%]/gu, "-").replace(/^[.\s]+|[.\s]+$/g, "")).slice(0, 120)
-    .join("").trimEnd() || "Sin título";
+  const stem = Array.from(title.normalize("NFC").replace(/[\p{Cc}<>:"/\\|?*#%]/gu, "-").replace(/^[.\s]+|[.\s]+$/g, "")).slice(0, 120)
+    .join("").replace(/[.\s]+$/g, "") || "Sin título";
+  // Evita que un nombre de carpeta se interprete como metadatos del ZIP o dispositivo en Windows.
+  return /^(?:__MACOSX$|(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$))/i.test(stem) ? "_" + stem : stem;
 }
 
 export function docToMarkdown(blocks: PartialBlock[], meta: Metadata, editor: Pick<BlockNoteEditor, "blocksToMarkdownLossy">) {
@@ -63,7 +65,7 @@ export async function treeToZip(
   loadAsset: (id: string) => Promise<ExportAsset | null> = async () => null,
 ) {
   const paths = exportPaths(docs);
-  const archive: Record<string, Uint8Array> = Object.create(null);
+  const archive: Zippable = Object.create(null);
   const assets = new Map<string, string | null>();
   for (const doc of docs) {
     const path = paths.get(doc.id);
@@ -86,8 +88,11 @@ export async function treeToZip(
       const target = documentId ? paths.get(documentId) : assetId ? assets.get(assetId) : undefined;
       return target ? bang + "[" + label + "](" + relativeLink(path, target) + ")" : match;
     }));
-    archive[path] = strToU8(markdown.slice(0, frontmatterEnd) + rewritten);
+    const content = strToU8(markdown.slice(0, frontmatterEnd) + rewritten);
+    const compressed = deflateSync(content, { level: 3 }).length;
+    // Los textos repetitivos deben poder volver a entrar por el límite 100:1.
+    archive[path] = compressed < content.length && content.length <= compressed * 100
+      ? [content, { level: 3 }] : content;
   }
-  // Los textos repetitivos también deben poder volver a entrar por el límite 100:1.
   return { bytes: zipSync(archive, { level: 0 }), omittedAssets: [...assets.values()].filter((path) => path === null).length };
 }

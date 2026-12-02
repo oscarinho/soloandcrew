@@ -3,6 +3,7 @@ import { chromium } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
+import { exportStem } from "@/lib/markdown-io/export";
 import { parseFrontmatter } from "@/lib/markdown-io/frontmatter";
 import { markdownSources, planMarkdown } from "@/lib/markdown-io/import";
 import { notionCallouts, notionTable, stripNotionId } from "@/lib/markdown-io/notion";
@@ -79,6 +80,12 @@ describe("Frontmatter de Markdown", () => {
 });
 
 describe("Enlaces y árbol", () => {
+  it("genera nombres de exportación válidos para títulos reservados", () => {
+    expect(exportStem("__MACOSX")).toBe("___MACOSX");
+    expect(exportStem("AUX.md")).toBe("_AUX.md");
+    expect(exportStem("… Informe")).toBe("… Informe");
+  });
+
   it("resuelve ruta, alias, encabezado y referencia de bloque", () => {
     const link = "/espacio/documentos/id";
     const result = rewriteWikilinks("[[Nota]] [[Nota|alias]] [[Carpeta/Nota]] [[Nota#Sección]] [[Nota#^bloque]] [[Ausente|x]]",
