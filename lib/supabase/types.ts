@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"doc": {
                   Row: {
-                    "archived_at": string | null,"content": NonNullable<Json>,"created_at": string,"created_by": string | null,"icon": string | null,"id": string,"parent_id": string | null,"position": number,"search_tsv": unknown,"tags": (string)[],"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
+                    "archived_at": string | null,"content": NonNullable<Json>,"created_at": string,"created_by": string | null,"icon": string | null,"id": string,"import_key": string | null,"parent_id": string | null,"position": number,"search_tsv": unknown,"tags": (string)[],"title": string,"updated_at": string,"updated_by": string | null,"version": number,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"content"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"parent_id"?: string | null,"position"?: number,"search_tsv"?: unknown,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id": string
+                    "archived_at"?: string | null,"content"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"import_key"?: string | null,"parent_id"?: string | null,"position"?: number,"search_tsv"?: unknown,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"content"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"parent_id"?: string | null,"position"?: number,"search_tsv"?: unknown,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id"?: string
+                    "archived_at"?: string | null,"content"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"import_key"?: string | null,"parent_id"?: string | null,"position"?: number,"search_tsv"?: unknown,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"workspace_id"?: string
                   }
                   Relationships: [
                     {
