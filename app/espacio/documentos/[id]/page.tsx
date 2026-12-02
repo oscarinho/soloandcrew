@@ -4,6 +4,7 @@ import { documentContext, visibleDocuments } from "@/lib/documentos/context";
 import { documentTrail } from "@/lib/documentos/tree";
 import { documentTitle, isDocumentId } from "@/lib/documentos/validation";
 import { moduleLink } from "@/lib/modules/documentos";
+import { MarkdownExport } from "../importar/export-buttons";
 import { DocumentEditorLoader } from "./editor-loader";
 
 export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,6 +31,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         ))}
         <span aria-current="page">{documentTitle(data.title)}</span>
       </nav>
+      <MarkdownExport document={data} />
       <DocumentEditorLoader key={id} document={data} editable={context.edit} canDelete={context.manage} />
       {children.length > 0 && (
         <section>

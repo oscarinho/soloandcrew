@@ -5,6 +5,7 @@ import { normalizeDocumentSearch } from "@/lib/documentos/search";
 import { buildDocumentTree } from "@/lib/documentos/tree";
 import { documentTitle } from "@/lib/documentos/validation";
 import { moduleLink } from "@/lib/modules/documentos";
+import { MarkdownExport } from "./importar/export-buttons";
 import { NewDocument } from "./new-document";
 
 type Tree = ReturnType<typeof buildDocumentTree<Awaited<ReturnType<typeof visibleDocuments>>[number]>>;
@@ -38,6 +39,10 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     <div className="legacy-page">
       <Link href="/espacio">← Mi espacio</Link>
       <PageHeader title="Documentos" />
+      <div className="flex flex-wrap items-start gap-2">
+        {context.edit && <Link href="/espacio/documentos/importar" className="button-link">Importar</Link>}
+        <MarkdownExport workspaceId={context.workspaceId} />
+      </div>
       <div className="flex flex-wrap gap-6">
         <aside className="w-full max-w-sm space-y-3 rounded-card border border-border bg-card p-4 wrap-anywhere shadow-card sm:w-64">
           <h2>Árbol de documentos</h2>
