@@ -3,11 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 // Piezas compartidas de tareas (Hoy, /espacio/tareas y fichas). Estilos simples.
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { NAME_MAX, TEXT_MAX } from "@/lib/crm/validation";
 import { formatDay } from "@/lib/dates";
 import { taskLinkHref, type TaskRow } from "@/lib/tasks/queries";
 import { wipState, type TaskMetrics } from "@/lib/tasks/metrics";
-import { TASK_STATUS_LABEL, TASK_STATUSES, TASK_VALUE_LABEL, TASK_VALUES, type TaskValue } from "@/lib/tasks/validation";
+import { TASK_STATUS_LABEL, TASK_STATUSES, TASK_VALUE_LABEL, TASK_VALUES, type TaskStatus, type TaskValue } from "@/lib/tasks/validation";
 import { setTaskStatus } from "./actions";
 
 export const TASK_OK: Record<string, string> = {
@@ -33,13 +34,15 @@ export function TaskFlash({ ok, error }: { ok?: string; error?: string }) {
 export function WipWarning({
   wip,
   showLink = false,
+  className,
 }: {
   wip: TaskMetrics["wip"] | undefined;
   showLink?: boolean;
+  className?: string;
 }) {
   if (!wip || wipState(wip.in_progress, wip.limit) !== "excedido") return null;
   return (
-    <p role="status" className="mb-4 text-sm">
+    <p role="status" className={cn("mb-4 text-sm", className)}>
       Tienes {wip.in_progress} tareas en curso (tu límite es {wip.limit}).{" "}
       {showLink && <Link href="/espacio/tareas/indicadores">Ver indicadores</Link>}
     </p>
@@ -108,32 +111,37 @@ export function TaskFields({
   );
 }
 
-export function StatusForm({ task, back }: { task: Pick<TaskRow, "id" | "status">; back: string }) {
+type StatusControl =
+  | { task: Pick<TaskRow, "id" | "status">; back: string; quick?: never }
+  | { task: Pick<TaskRow, "id">; back: string; quick: { status: TaskStatus; label: string } };
+
+export function StatusForm(props: StatusControl) {
+  const { task, back, quick } = props;
   return (
-    <form action={setTaskStatus} className="inline-flex flex-wrap items-center gap-1.5">
+    <form action={setTaskStatus} className={quick ? "inline" : "flex flex-wrap items-center gap-1.5"}>
       <input type="hidden" name="id" value={task.id} />
       <input type="hidden" name="back" value={back} />
-      <Select name="status" defaultValue={task.status} aria-label="Estado" className="min-h-8 w-auto py-1">
-        {TASK_STATUSES.map((s) => (
-          <option key={s} value={s}>
-            {TASK_STATUS_LABEL[s]}
-          </option>
-        ))}
-      </Select>
-      <Button type="submit" variant="secondary" size="sm">Cambiar</Button>
+      {props.quick ? (
+        <>
+          <input type="hidden" name="status" value={props.quick.status} />
+          <Button type="submit" variant="secondary" size="sm" className="shrink-0 whitespace-nowrap">{props.quick.label}</Button>
+        </>
+      ) : (
+        <>
+          <Select name="status" defaultValue={props.task.status} aria-label="Estado" className="min-h-11 w-auto py-1">
+            {TASK_STATUSES.map((status) => (
+              <option key={status} value={status}>{TASK_STATUS_LABEL[status]}</option>
+            ))}
+          </Select>
+          <Button type="submit" variant="secondary">Cambiar</Button>
+        </>
+      )}
     </form>
   );
 }
 
-export function DoneButton({ id, back }: { id: string; back: string }) {
-  return (
-    <form action={setTaskStatus} className="inline">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value="hecho" />
-      <input type="hidden" name="back" value={back} />
-      <Button type="submit" variant="secondary" size="sm" className="shrink-0 whitespace-nowrap">Hecha</Button>
-    </form>
-  );
+export function DoneButton({ id, back, label = "Hecha" }: { id: string; back: string; label?: string }) {
+  return <StatusForm task={{ id }} back={back} quick={{ status: "hecho", label }} />;
 }
 
 // Fecha y enlace al contacto u oportunidad del seguimiento.

@@ -17,6 +17,7 @@ import { memberOptions, opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRo
 import { parseTaskStatus, TASK_STATUS_LABEL, TASK_STATUSES, type TaskValue } from "@/lib/tasks/validation";
 import { createTask, updateTask } from "./actions";
 import { TaskPrompt } from "./byoai";
+import { TaskBoard } from "./board";
 import { StatusForm, TaskFields, TaskFlash, TaskMeta, TaskValueBadge, WipWarning } from "./ui";
 
 type Params = {
@@ -111,20 +112,25 @@ async function Tareas({ searchParams }: Props) {
         }
       />
       <TaskFlash ok={sp.ok} error={sp.error} />
-      <WipWarning wip={parseMetrics(metrics.data)?.wip} />
-      <p className="mb-4"><Link href="/espacio/tareas/indicadores">Ver indicadores</Link></p>
+      <WipWarning
+        wip={parseMetrics(metrics.data)?.wip}
+        className="rounded-control border border-notice-border bg-notice px-4 py-3 text-notice-foreground"
+      />
+      <p className="mb-3"><Link href="/espacio/tareas/indicadores" className="inline-flex min-h-11 items-center">Ver indicadores</Link></p>
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap items-start gap-3">
         <FilterPills
           label="Vista"
+          className="flex-nowrap gap-0 bg-muted p-1 [&_a]:min-h-11 [&_a]:justify-center [&_a]:px-4 [&_a[aria-current=page]]:bg-primary [&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-primary-foreground"
           items={[
-            { key: "lista", label: "Lista", href: href({ estado }), active: vista === "lista" },
             { key: "tablero", label: "Tablero", href: href({ vista: "tablero" }), active: vista === "tablero" },
+            { key: "lista", label: "Lista", href: href({ estado }), active: vista === "lista" },
           ]}
         />
         {vista === "lista" && (
           <FilterPills
             label="Estado"
+            className="border-0 bg-transparent p-0 [&_a]:min-h-11 [&_a]:rounded-full [&_a]:border [&_a]:border-border [&_a]:bg-card [&_a[aria-current=page]]:border-primary [&_a[aria-current=page]]:bg-primary [&_a[aria-current=page]]:text-primary-foreground"
             items={[
               { key: "todas", label: "Todas", href: href({}), active: !estado },
               ...TASK_STATUSES.map((s) => ({ key: s, label: TASK_STATUS_LABEL[s], href: href({ estado: s }), active: estado === s })),
@@ -150,7 +156,7 @@ async function Tareas({ searchParams }: Props) {
           {contactId && <input type="hidden" name="contact_id" value={contactId} />}
           {opportunityId && <input type="hidden" name="opportunity_id" value={opportunityId} />}
           <TaskFields members={members} />
-          <Button type="submit">Crear</Button> <Link href={current}>Cancelar</Link>
+          <Button type="submit">Crear</Button> <Link href={current} className="inline-flex min-h-11 items-center">Cancelar</Link>
         </form>
       )}
 
@@ -160,12 +166,12 @@ async function Tareas({ searchParams }: Props) {
           <input type="hidden" name="id" value={editing.id} />
           <input type="hidden" name="back" value={current} />
           <TaskFields members={members} values={editing} />
-          <Button type="submit">Guardar</Button> <Link href={current}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={current} className="inline-flex min-h-11 items-center">Cancelar</Link>
         </form>
       )}
 
       {error && <ErrorState />}
-      {!error && tasks.length === 0 && <Card><EmptyState title="No hay tareas." /></Card>}
+      {!error && vista === "lista" && tasks.length === 0 && <Card><EmptyState title="No hay tareas." /></Card>}
       {tasks.length >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} tareas.</p>}
 
       {vista === "lista" ? (
@@ -182,42 +188,23 @@ async function Tareas({ searchParams }: Props) {
               </div>
               {perms.canWrite && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <StatusForm task={t} back={current} /> <Link href={href({ estado, editar: t.id })}>Editar</Link>
+                  <StatusForm task={t} back={current} /> <Link href={href({ estado, editar: t.id })} className="inline-flex min-h-11 items-center">Editar</Link>
                 </div>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <div
-          className="task-scroll"
-        >
-          {TASK_STATUSES.map((s) => {
-            const items = tasks.filter((t) => t.status === s);
-            return (
-              <div key={s} className="grid content-start gap-2 rounded-card bg-muted p-3">
-                <h2 className="text-sm">
-                  {TASK_STATUS_LABEL[s]} ({items.length})
-                </h2>
-                {items.map((t) => (
-                  <Card key={t.id} className="space-y-1 p-3 text-sm">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong>{t.title}</strong>
-                      <TaskValueBadge value={t.value_tag} />
-                    </div>
-                    <div className="text-sm text-muted-foreground"><TaskMeta task={t} linkLabel={linkLabel(t)} /></div>
-                    {perms.canWrite && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <StatusForm task={t} back={current} />{" "}
-                        <Link href={href({ vista: "tablero", editar: t.id })}>Editar</Link>
-                      </div>
-                    )}
-                  </Card>
-                ))}
-              </div>
-            );
-          })}
-        </div>
+        !error && <TaskBoard
+          tasks={tasks}
+          estado={estado}
+          canWrite={perms.canWrite}
+          back={current}
+          statusHref={(status) => href({ vista: "tablero", estado: status })}
+          editHref={(id) => href({ vista: "tablero", estado, editar: id })}
+          linkLabel={linkLabel}
+          members={members}
+        />
       )}
     </>
   );
