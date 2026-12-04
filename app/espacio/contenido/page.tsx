@@ -1,11 +1,16 @@
+import { BriefcaseBusiness, Camera, FileText, Mail, MessageSquare, Music2, Video } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { FilterPills } from "@/components/ui/filter-pills";
 import { PageHeader } from "@/components/ui/page-header";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { workspacePromptContext } from "@/lib/byoai/workspace-context";
-import { plannedLabel, utcToZoned } from "@/lib/content/time";
+import { cn } from "@/lib/cn";
+import { contentStatusCounts } from "@/lib/content/presentation";
+import { plannedLabel, safeTimezone, utcToZoned } from "@/lib/content/time";
 import {
   CHANNEL_LABEL,
   CONTENT_STATUS_LABEL,
@@ -15,6 +20,7 @@ import {
   contentActions,
   parseChannel,
   parseContentStatus,
+  type Channel,
   type ContentStatus,
 } from "@/lib/content/validation";
 import { companyNames, companyOptions, crmPermissions, currentRole } from "@/lib/crm/queries";
@@ -26,6 +32,7 @@ import { approvePiece, createPiece, markPublished, sendToReview, updatePiece } f
 import { ContentPrompt, PieceMarkdownExport } from "./byoai";
 import { ImportJsonDialog } from "./import-json";
 import { BodyEditor, DraftDialog } from "./ui";
+import { DetailPanel } from "./detail-panel";
 
 type Props = {
   searchParams: Promise<{ estado?: string; nuevo?: string; editar?: string; ok?: string; error?: string }>;
@@ -70,8 +77,26 @@ export default function ContenidoPage(props: Props) {
   );
 }
 
-function channelLabel(raw: string): string {
-  return CHANNEL_LABEL[parseChannel(raw) ?? "otro"];
+const channelIcons = {
+  linkedin: BriefcaseBusiness,
+  instagram: Camera,
+  facebook: MessageSquare,
+  youtube: Video,
+  tiktok: Music2,
+  newsletter: Mail,
+  otro: FileText,
+} satisfies Record<Channel, typeof FileText>;
+
+function StatusBadge({ status }: { status: ContentStatus }) {
+  return <Badge variant={status === "revision" ? "soon" : status === "aprobado" || status === "publicado" ? "primary" : "muted"}>
+    {CONTENT_STATUS_LABEL[status]}
+  </Badge>;
+}
+
+function PieceDate({ piece }: { piece: Piece }) {
+  return piece.planned_for
+    ? <time dateTime={piece.planned_for}>{plannedLabel(piece.planned_for, piece.timezone)}</time>
+    : <span>Sin fecha planificada</span>;
 }
 
 async function Contenido({ searchParams }: Props) {
@@ -124,14 +149,32 @@ async function Contenido({ searchParams }: Props) {
   const creating = canWrite && sp.nuevo === "1";
   const canGenerateDraft = editing !== null && editing.workspace_id === workspaceId && editing.status !== "publicado"
     && (role === "owner" || role === "employee");
-  const [companies, names, credentials, promptContext, profiles] = await Promise.all([
+  const [companies, names, credentials, promptContext, profiles, counts, creator] = await Promise.all([
     creating || role === "contractor" ? companyOptions(supabase, workspaceId) : Promise.resolve([]),
     companyNames(supabase, [...pieces.map((p) => p.company_id), editing?.company_id ?? null]),
     canGenerateDraft ? supabase.from("gen_credential").select("provider").eq("workspace_id", workspaceId)
       .in("provider", TEXT_PROVIDERS) : null,
     canWrite ? workspacePromptContext(supabase, workspace) : null,
     supabase.from("brand_profile").select("id, name, slug, is_default").eq("workspace_id", workspaceId).order("name"),
+    Promise.all(CONTENT_STATUSES.map(async (status) => {
+      const result = await supabase.from("content_piece").select("id", { head: true, count: "exact" })
+        .eq("workspace_id", workspaceId).eq("status", status);
+      return { status, count: result.error ? null : result.count };
+    })),
+    editing ? supabase.from("content_piece").select("created_by").eq("workspace_id", workspaceId)
+      .eq("id", editing.id).maybeSingle() : null,
   ]);
+  const creatorId = creator?.data?.created_by;
+  const creatorProfile = creatorId
+    ? await supabase.from("profile").select("display_name").eq("user_id", creatorId).maybeSingle()
+    : null;
+  const author = creatorProfile?.data?.display_name;
+  const statusCounts = contentStatusCounts(counts);
+  const feedback = <>
+    {sp.ok && OK[sp.ok] && <p role="status" className="notice-success">{OK[sp.ok]}</p>}
+    {sp.error && <p role="alert" className="notice-error">{sp.error}</p>}
+  </>;
+
   const draftProviders = credentials?.data?.map(({ provider }) => provider).filter(isKeyProvider) ?? [];
   const listHref = estado ? `/espacio/contenido?estado=${estado}` : "/espacio/contenido";
 
@@ -151,36 +194,45 @@ async function Contenido({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader
-        title="Contenido"
-        actions={canWrite && !creating ? <Link className="button-link" href="/espacio/contenido?nuevo=1">+ Nueva pieza</Link> : undefined}
-      />
-      {sp.ok && OK[sp.ok] && <p role="status">{OK[sp.ok]}</p>}
-      {sp.error && (
-        <p role="alert" style={{ color: "#b00" }}>
-          {sp.error}
-        </p>
-      )}
-      {error && <p role="alert">No se pudieron cargar las piezas.</p>}
-
-      <FilterPills
-        label="Estado"
-        className="mb-4"
-        items={[null, ...CONTENT_STATUSES].map((s) => ({
-          key: s ?? "todas",
-          label: s ? CONTENT_STATUS_LABEL[s] : "Todas",
-          href: s ? `/espacio/contenido?estado=${s}` : "/espacio/contenido",
-          active: s === estado,
-        }))}
-      />
-
-      {(!editing || editing.status === "publicado") && promptActions}
-      {profiles.error && <p role="alert">No se pudieron cargar los perfiles de marca.</p>}
+      <div className={editing ? "hidden lg:block" : undefined}>
+        <PageHeader
+          title="Contenido"
+          actions={canWrite && !creating ? <Link className="button-link" href="/espacio/contenido?nuevo=1">+ Nueva pieza</Link> : undefined}
+        />
+        {!editing && feedback}
+        {error && <p role="alert" className="notice-error">No se pudieron cargar las piezas.</p>}
+        <nav aria-label="Estado" className="mb-5 flex max-w-full items-stretch gap-2 overflow-x-auto p-1 pb-2 lg:grid lg:grid-cols-[auto_repeat(5,minmax(0,1fr))]">
+          <Link href="/espacio/contenido" aria-current={!estado ? "page" : undefined} className={cn(
+            "inline-flex min-h-11 shrink-0 items-center justify-center rounded-control border px-3 text-sm font-semibold no-underline",
+            !estado ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted",
+          )}>Todas</Link>
+          {CONTENT_STATUSES.map((status) => {
+            const active = estado === status;
+            const count = statusCounts[status];
+            return (
+              <Link
+                key={status}
+                href={"/espacio/contenido?estado=" + status}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-control border px-3 py-2 text-sm font-semibold whitespace-nowrap no-underline lg:min-h-18 lg:flex-col lg:items-start lg:justify-center lg:gap-1 lg:whitespace-normal",
+                  active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted",
+                )}
+              >
+                <span>{CONTENT_STATUS_LABEL[status]}</span>
+                <span aria-label={count === null ? "Conteo no disponible" : String(count)} className="tabular-nums lg:text-lg">{count ?? "—"}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        {(!editing || editing.status === "publicado") && promptActions}
+        {profiles.error && <p role="alert" className="notice-error">No se pudieron cargar los perfiles de marca.</p>}
+      </div>
 
       {creating && (
-        <Card className="my-4 max-w-[680px]">
+        <Card className={cn("my-4 max-w-[680px]", editing && "hidden lg:block")}>
           <h2>Nueva pieza</h2>
-          <form action={createPiece}>
+          <form action={createPiece} className="mt-3 grid gap-3 [&_button]:min-h-11 [&_input]:w-full [&_select]:w-full [&_textarea]:w-full">
             <PieceFields timezone={timezone} brands={brands} />
             {companies.length > 0 && (
               <label className="field-stack">
@@ -196,57 +248,79 @@ async function Contenido({ searchParams }: Props) {
                 </select>
               </label>
             )}
-            <button type="submit">Guardar</button> <Link href={listHref}>Cancelar</Link>
+            <div className="flex flex-wrap items-center gap-3"><Button type="submit">Guardar</Button><Link href={listHref} className="inline-flex min-h-11 items-center">Cancelar</Link></div>
           </form>
         </Card>
       )}
 
-      {editing && (
-        <PieceDetail
-          piece={editing}
-          timezone={timezone}
-          brands={brands}
-          brand={editing.brand_profile_id ? brandNames.get(editing.brand_profile_id) : undefined}
-          company={editing.company_id ? (names.get(editing.company_id) ?? null) : null}
-          actions={contentActions(editing.status, { canWrite, canApprove })}
-          draftProviders={canGenerateDraft ? draftProviders : null}
-          draftProvidersUnavailable={Boolean(credentials?.error)}
-          aiPrompt={editing.status === "publicado" ? null : promptActions}
-          closeHref={listHref}
-        />
-      )}
+      <div className={cn("mt-5 grid min-w-0 items-start gap-5", editing && "mt-0 lg:mt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
+        <div className={cn("min-w-0 space-y-4", editing && "hidden lg:block")}>
+          {pieces.length === 0 ? (
+            <Card><p className="text-sm text-muted-foreground">{estado ? "No hay piezas en este estado." : "Aún no hay piezas."}</p></Card>
+          ) : CONTENT_STATUSES.filter((status) => !estado || status === estado).map((status) => {
+            const items = pieces.filter((piece) => piece.status === status);
+            if (!items.length) return null;
+            return (
+              <section key={status} aria-labelledby={"lista-" + status} className="min-w-0 rounded-card border border-border bg-card">
+                <h2 id={"lista-" + status} className="border-b border-border px-4 py-3">{CONTENT_STATUS_LABEL[status]} ({items.length})</h2>
+                <ul className="divide-y divide-border">
+                  {items.map((piece) => {
+                    const active = editing?.id === piece.id;
+                    const channel = parseChannel(piece.channel) ?? "otro";
+                    const Icon = channelIcons[channel];
+                    const brand = piece.brand_profile_id && brandNames.get(piece.brand_profile_id);
+                    const company = piece.company_id && names.get(piece.company_id);
+                    const params = new URLSearchParams(estado ? { estado, editar: piece.id } : { editar: piece.id });
+                    return (
+                      <li key={piece.id} className="min-w-0">
+                        <Link
+                          href={"/espacio/contenido?" + params}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-[68px] min-w-0 items-center gap-3 px-3 py-2.5 text-foreground no-underline sm:px-4",
+                            active ? "bg-sidebar-accent text-sidebar-primary" : "hover:bg-muted",
+                          )}
+                        >
+                          <span className="grid size-9 shrink-0 place-items-center rounded-control bg-muted text-primary"><Icon size={18} aria-hidden="true" /></span>
+                          <div className="min-w-0 flex-1 wrap-anywhere">
+                            <strong className="block text-sm">{piece.title}</strong>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                              <span>{CHANNEL_LABEL[channel]}</span>
+                              <PieceDate piece={piece} />
+                              {brand && <span>{brand}</span>}
+                              {company && <span>{company}</span>}
+                              <StatusBadge status={piece.status} />
+                            </div>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+          {pieces.length >= LIMIT && <p className="text-sm text-muted-foreground">Se muestran las {LIMIT} piezas más recientes.</p>}
+        </div>
 
-      {pieces.length === 0 ? (
-        <p>{estado ? "No hay piezas en este estado." : "Aún no hay piezas."}</p>
-      ) : (
-        CONTENT_STATUSES.filter((s) => !estado || s === estado).map((s) => {
-          const items = pieces.filter((p) => p.status === s);
-          if (!items.length) return null;
-          return (
-            <div key={s}>
-              <h2>
-                {CONTENT_STATUS_LABEL[s]} ({items.length})
-              </h2>
-              <ul style={{ listStyle: "none", padding: 0 }}>
-                {items.map((p) => (
-                  <li key={p.id} style={{ borderTop: "1px solid #eee", padding: "0.5rem 0" }}>
-                    <Link href={`/espacio/contenido?${estado ? `estado=${estado}&` : ""}editar=${p.id}`}>
-                      <strong>{p.title}</strong>
-                    </Link>{" "}
-                    <small>
-                      {channelLabel(p.channel)}
-                      {p.planned_for && <> · {plannedLabel(p.planned_for, timezone)}</>}
-                      {p.brand_profile_id && brandNames.has(p.brand_profile_id) && <> · {brandNames.get(p.brand_profile_id)}</>}
-                      {p.company_id && names.get(p.company_id) && <> · {names.get(p.company_id)}</>}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })
-      )}
-      {pieces.length >= LIMIT && <p>Se muestran las {LIMIT} piezas más recientes.</p>}
+        {editing && (
+          <PieceDetail
+            key={editing.id}
+            piece={editing}
+            timezone={timezone}
+            brands={brands}
+            brand={editing.brand_profile_id ? brandNames.get(editing.brand_profile_id) : undefined}
+            company={editing.company_id ? (names.get(editing.company_id) ?? null) : null}
+            author={author}
+            actions={contentActions(editing.status, { canWrite, canApprove })}
+            draftProviders={canGenerateDraft ? draftProviders : null}
+            draftProvidersUnavailable={Boolean(credentials?.error)}
+            aiPrompt={editing.status === "publicado" ? null : promptActions}
+            closeHref={listHref}
+            feedback={feedback}
+          />
+        )}
+      </div>
     </>
   );
 }
@@ -286,7 +360,7 @@ function PieceFields({ piece, timezone, brands }: { piece?: Piece; timezone: str
           </select>
         </label>
       )}
-      <div style={{ display: "flex", gap: "0.75rem" }}>
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className="field-stack">
           Fecha planificada
           <input name="planned_date" type="date" defaultValue={planned?.date ?? ""} />
@@ -304,92 +378,105 @@ function PieceFields({ piece, timezone, brands }: { piece?: Piece; timezone: str
 }
 
 function PieceDetail({
-  piece,
-  timezone,
-  company,
-  brand,
-  brands,
-  actions,
-  draftProviders,
-  draftProvidersUnavailable,
-  closeHref,
-  aiPrompt,
+  piece, timezone, company, brand, author, brands, actions, draftProviders,
+  draftProvidersUnavailable, closeHref, aiPrompt, feedback,
 }: {
   piece: Piece;
   timezone: string | null;
   company: string | null;
   brand?: string;
+  author?: string | null;
   brands: BrandOption[];
   actions: ReturnType<typeof contentActions>;
   draftProviders: TextProvider[] | null;
   draftProvidersUnavailable: boolean;
   closeHref: string;
   aiPrompt: React.ReactNode;
+  feedback: React.ReactNode;
 }) {
-  return (
-    <Card className="my-4 max-w-[680px]">
-      <h2>{piece.title}</h2>
-      <p>
-        {CONTENT_STATUS_LABEL[piece.status]} · {channelLabel(piece.channel)}
-        {piece.planned_for && <> · {plannedLabel(piece.planned_for, timezone)}</>}
-        {brand && <> · {brand}</>}
-        {company && <> · {company}</>}
-      </p>
-      {piece.status === "publicado" && piece.published_url && (
-        <p>
-          Publicada:{" "}
-          <a href={piece.published_url} target="_blank" rel="noopener noreferrer">
-            {piece.published_url}
-          </a>
-        </p>
-      )}
+  const channel = parseChannel(piece.channel) ?? "otro";
+  const heading = <>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+      <span>{CHANNEL_LABEL[channel]}</span>
+      <PieceDate piece={piece} />
+    </div>
+    <h2 id="titulo-pieza" className="my-2 text-2xl leading-tight wrap-anywhere">{piece.title}</h2>
+    <div className="flex flex-wrap gap-2 wrap-anywhere">
+      <StatusBadge status={piece.status} />
+      <Badge className="min-w-0 shrink wrap-anywhere">{safeTimezone(piece.timezone)}</Badge>
+      <Badge className="min-w-0 shrink wrap-anywhere">{author ? "Creada por " + author : "Autoría no disponible"}</Badge>
+      {brand && <Badge className="min-w-0 shrink wrap-anywhere">{brand}</Badge>}
+      {company && <Badge className="min-w-0 shrink wrap-anywhere">{company}</Badge>}
+    </div>
+  </>;
 
-      {actions.edit ? (
-        <form action={updatePiece}>
-          <input type="hidden" name="id" value={piece.id} />
-          <PieceFields key={`${piece.id}:${piece.updated_at}`} piece={piece} timezone={timezone} brands={brands} />
-          <button type="submit">Guardar cambios</button> <Link href={closeHref}>Cerrar</Link>
-        </form>
-      ) : (
-        <>
-          <p style={{ whiteSpace: "pre-wrap" }}>{piece.body || "Sin texto."}</p>
-          <Link href={closeHref}>Cerrar</Link>
-        </>
-      )}
-
-      <PieceMarkdownExport key={piece.id} title={piece.title} body={piece.body} />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem", alignItems: "center" }}>
-        {draftProviders && (
-          <DraftDialog key={piece.id} pieceId={piece.id} providers={draftProviders} providersUnavailable={draftProvidersUnavailable} />
-        )}
-        {aiPrompt}
+  const transitions = (actions.sendToReview || actions.approve || actions.markPublished) && (
+    <div className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5 lg:pb-4">
+      <div className="flex flex-wrap items-end gap-2">
         {actions.sendToReview && (
           <form action={sendToReview}>
             <input type="hidden" name="id" value={piece.id} />
-            <button type="submit">Enviar a revisión</button>
+            <Button type="submit" variant="secondary">Enviar a revisión</Button>
           </form>
         )}
         {actions.approve && (
           <form action={approvePiece}>
             <input type="hidden" name="id" value={piece.id} />
-            <button type="submit">Aprobar</button>
+            <Button type="submit" aria-describedby="nota-aprobar">Aprobar</Button>
           </form>
         )}
         {actions.markPublished && (
-          <form action={markPublished} style={{ display: "flex", gap: "0.5rem" }}>
+          <form action={markPublished} className="flex w-full flex-wrap gap-2 sm:flex-nowrap">
             <input type="hidden" name="id" value={piece.id} />
-            <input
+            <Input
               name="published_url"
               type="url"
               required
               placeholder="https://…"
               aria-label="URL de la publicación"
               maxLength={URL_MAX}
+              className="min-h-11 sm:flex-1"
             />
-            <button type="submit">Marcar publicada</button>
+            <Button type="submit">Marcar publicada</Button>
           </form>
         )}
       </div>
-    </Card>
+      {actions.approve && (
+        <p id="nota-aprobar" className="mt-2 text-xs text-muted-foreground">
+          Al aprobar no se publica sola.{piece.planned_for && " Se conserva la fecha planificada."}
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <DetailPanel closeHref={closeHref} heading={heading} actions={transitions}>
+      <div className="min-w-0 space-y-4 wrap-anywhere">
+        {feedback}
+        {piece.status === "publicado" && piece.published_url && (
+          <p>
+            Publicada:{" "}
+            <a href={piece.published_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center wrap-anywhere">
+              {piece.published_url}
+            </a>
+          </p>
+        )}
+        {actions.edit ? (
+          <form action={updatePiece} className="grid min-w-0 gap-3 [&_button]:min-h-11 [&_input]:w-full [&_select]:w-full [&_textarea]:w-full">
+            <input type="hidden" name="id" value={piece.id} />
+            <PieceFields key={piece.id + ":" + piece.updated_at} piece={piece} timezone={timezone} brands={brands} />
+            <div><Button type="submit" variant="secondary">Guardar cambios</Button></div>
+          </form>
+        ) : <p className="text-sm whitespace-pre-wrap">{piece.body || "Sin texto."}</p>}
+
+        <div className="flex flex-wrap items-center gap-3 [&_button]:min-h-11">
+          <PieceMarkdownExport key={piece.id} title={piece.title} body={piece.body} />
+          {draftProviders && (
+            <DraftDialog key={piece.id} pieceId={piece.id} providers={draftProviders} providersUnavailable={draftProvidersUnavailable} />
+          )}
+          {aiPrompt}
+        </div>
+      </div>
+    </DetailPanel>
   );
 }
