@@ -27,7 +27,9 @@ test("el dueño navega por las cinco secciones y encuentra las diez herramientas
     await expect(page.locator("main h1").first(), `sección ${name}`).toBeVisible();
     await expect(page.getByText(/No se pudieron cargar|Application error|Something went wrong/i)).toHaveCount(0);
   }
-  await page.getByLabel("Menú de la cuenta").click();
+  const avatar = page.getByLabel("Menú de la cuenta").filter({ visible: true });
+  await expect(avatar).toHaveCount(1);
+  await avatar.click();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await expect(page).toHaveURL(/\/espacio\/ajustes$/);
   await page.locator("main").getByRole("link", { name: "Más herramientas" }).click();
@@ -71,7 +73,9 @@ test("en 390 px las cinco pestañas son táctiles y Ajustes abre desde el avatar
   await expect(tabs.getByRole("link", { name: "Tareas" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("main").getByRole("link", { name: /Nueva tarea/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Secciones del espacio" })).toHaveCount(0);
-  await page.getByLabel("Menú de la cuenta").click();
+  const avatar = page.getByLabel("Menú de la cuenta").filter({ visible: true });
+  await expect(avatar).toHaveCount(1);
+  await avatar.click();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await expect(page).toHaveURL(/\/espacio\/ajustes$/);
   await page.locator("main").getByRole("link", { name: "Más herramientas" }).click();

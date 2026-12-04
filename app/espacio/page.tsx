@@ -9,13 +9,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { decideProposal } from "@/app/aprobaciones/actions";
-import { proposalTypeLabel } from "@/lib/approvals/labels";
 import { plannedLabel, safeTimezone, zonedDayBounds } from "@/lib/content/time";
 import { CONTENT_STATUS_LABEL, type ContentStatus } from "@/lib/content/validation";
 import { contactNames, crmPermissions, currentRole, searchContacts } from "@/lib/crm/queries";
 import { normalizeSearchTerm, SEARCH_MAX } from "@/lib/crm/search";
 import { addDays, dueBucket, todayIn, formatDay } from "@/lib/dates";
-import { proposalTitle } from "@/lib/hoy/proposals";
+import { proposalTitle, todayProposalType } from "@/lib/hoy/proposals";
 import { pickFollowUps, pickImportant } from "@/lib/hoy/tasks";
 import { createClient } from "@/lib/supabase/server";
 import { parseMetrics } from "@/lib/tasks/metrics";
@@ -163,7 +162,7 @@ async function Hoy({ searchParams }: Props) {
               <li key={proposal.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="min-w-0 wrap-anywhere">
                   <strong>{proposalTitle(proposal.payload)}</strong>
-                  <p className="text-sm">{proposalTypeLabel(proposal.proposal_type)} ·{" "}
+                  <p className="text-sm">{todayProposalType(proposal.proposal_type)} ·{" "}
                     <time dateTime={proposal.created_at}>
                       {new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeZone: safeTimezone(profile?.timezone) }).format(new Date(proposal.created_at))}
                     </time>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { proposalTitle } from "@/lib/hoy/proposals";
+import { proposalTitle, todayProposalType } from "@/lib/hoy/proposals";
 import { pickFollowUps, pickImportant } from "@/lib/hoy/tasks";
 import { activeSectionHref, MENU_SECTIONS, NAV_SECTIONS, TOOL_SECTIONS } from "@/lib/nav";
 
@@ -65,5 +65,6 @@ describe("MS1 · modo simple", () => {
     expect(proposalTitle({ nombre: "Borrador" })).toBe("Borrador");
     expect(proposalTitle({ before: { title: "Antes" }, after: { title: null } })).toBe("Antes");
     expect(proposalTitle({ after: { precio_hora: 45 } })).toBe("Propuesta");
+    expect(todayProposalType("task.create")).toBe("Tarea");
   });
 });

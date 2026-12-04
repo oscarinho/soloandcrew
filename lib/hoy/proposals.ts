@@ -1,4 +1,9 @@
+import { proposalTypeLabel } from "@/lib/approvals/labels";
 import { diffPayload, type Json } from "@/lib/approvals/proposal";
+
+export function todayProposalType(type: string): string {
+  return type === "task.create" ? "Tarea" : proposalTypeLabel(type);
+}
 
 export function proposalTitle(payload: Json): string {
   const fields = diffPayload(payload);
