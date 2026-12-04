@@ -171,7 +171,17 @@ async function Tareas({ searchParams }: Props) {
       )}
 
       {error && <ErrorState />}
-      {!error && vista === "lista" && tasks.length === 0 && <Card><EmptyState title="No hay tareas." /></Card>}
+      {!error && tasks.length === 0 && (vista === "lista" || !estado) && (
+        <Card>
+          {estado ? <EmptyState title="No hay tareas." /> : (
+            <EmptyState title="No hay tareas."
+              description="Aquí van las cosas que tienes que hacer, con su valor: vende, construye o mantiene."
+              action={perms.canWrite && !creating && (
+                <Link className="button-link" href={href({ vista: tablero, nuevo: "1" })}>Crear mi primera tarea</Link>
+              )} />
+          )}
+        </Card>
+      )}
       {tasks.length >= TASK_LIMIT && <p>Se muestran las primeras {TASK_LIMIT} tareas.</p>}
 
       {vista === "lista" ? (
@@ -195,7 +205,7 @@ async function Tareas({ searchParams }: Props) {
           ))}
         </ul>
       ) : (
-        !error && <TaskBoard
+        !error && (tasks.length > 0 || estado) && <TaskBoard
           tasks={tasks}
           estado={estado}
           canWrite={perms.canWrite}

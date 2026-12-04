@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -152,7 +153,9 @@ function Pager({ tab, q, page, hasMore }: { tab: Tab; q: string; page: number; h
   );
 }
 
-function ListState({ error, empty, q, none }: { error: boolean; empty: boolean; q: string; none: string }) {
+function ListState({ error, empty, q, none, description, action }: {
+  error: boolean; empty: boolean; q: string; none: string; description: string; action?: ReactNode;
+}) {
   if (error) {
     return (
       <p role="alert" className="notice-error">
@@ -160,7 +163,7 @@ function ListState({ error, empty, q, none }: { error: boolean; empty: boolean; 
       </p>
     );
   }
-  return empty ? <Card><EmptyState title={q ? "Sin resultados." : none} /></Card> : null;
+  return empty ? <Card><EmptyState title={q ? "Sin resultados." : none} description={q ? undefined : description} action={!q && action} /></Card> : null;
 }
 
 // Contactos -------------------------------------------------------------------
@@ -186,7 +189,7 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
             <Button type="submit">Crear contacto</Button> <Link href={href("contactos")}>Cancelar</Link>
           </form>
         ) : (
-          perms.canCreateCompany && (
+          perms.canCreateCompany && (result.rows.length > 0 || Boolean(q)) && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <Link
                 className="inline-flex min-h-10 items-center rounded-control border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted"
@@ -198,7 +201,14 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
           )
         ))}
 
-      <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay contactos." />
+      <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay contactos."
+        description="Las personas con las que trabajas: clientes, aliados, contactos."
+        action={perms.canWrite && !showForm && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link className="button-link" href={href("contactos", { nuevo: "1" })}>Crear mi primer contacto</Link>
+            {perms.canCreateCompany && <Link className="button-link" href="/espacio/personas/importar">Importar contactos</Link>}
+          </div>
+        )} />
       {result.rows.length > 0 && (
         <Table className="min-w-xl">
           <thead>
@@ -256,7 +266,9 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
         </form>
       )}
 
-      <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay empresas." />
+      <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay empresas."
+        description="Organiza las empresas con las que trabajas y sus contactos."
+        action={perms.canCreateCompany && !params.nuevo && <Link className="button-link" href={href("empresas", { nuevo: "1" })}>Crear mi primera empresa</Link>} />
       {result.rows.length > 0 && (
         <ul className="divide-y divide-border rounded-card border border-border bg-card shadow-card">
           {result.rows.map((c) => (
@@ -346,7 +358,9 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
         </form>
       )}
 
-      <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay oportunidades." />
+      <ListState error={result.error} empty={result.rows.length === 0} q={q} none="Aún no hay oportunidades."
+        description="Sigue las oportunidades de trabajo desde el primer contacto hasta el cierre."
+        action={perms.canWrite && !showForm && <Link className="button-link" href={href("oportunidades", { nuevo: "1" })}>Crear mi primera oportunidad</Link>} />
       {result.rows.length > 0 && (
         <div
           className="task-scroll"

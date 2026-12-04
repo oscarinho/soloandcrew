@@ -2,6 +2,7 @@ import { BriefcaseBusiness, Camera, FileText, Mail, MessageSquare, Music2, Video
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
@@ -256,7 +257,12 @@ async function Contenido({ searchParams }: Props) {
       <div className={cn("mt-5 grid min-w-0 items-start gap-5", editing && "mt-0 lg:mt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
         <div className={cn("min-w-0 space-y-4", editing && "hidden lg:block")}>
           {pieces.length === 0 ? (
-            <Card><p className="text-sm text-muted-foreground">{estado ? "No hay piezas en este estado." : "Aún no hay piezas."}</p></Card>
+            <Card>
+              {estado ? <p className="text-sm text-muted-foreground">No hay piezas en este estado.</p> : (
+                <EmptyState title="Aún no hay piezas." description="Ideas y borradores para tus canales. Aprobar una pieza nunca la publica."
+                  action={canWrite && !creating && <Link className="button-link" href="/espacio/contenido?nuevo=1">Crear mi primera pieza</Link>} />
+              )}
+            </Card>
           ) : CONTENT_STATUSES.filter((status) => !estado || status === estado).map((status) => {
             const items = pieces.filter((piece) => piece.status === status);
             if (!items.length) return null;
