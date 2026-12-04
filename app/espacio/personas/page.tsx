@@ -186,13 +186,13 @@ async function Contactos({ supabase, workspaceId, q, page, perms, params }: Ctx)
           <form action={createContact} className="form-card">
             <h2>Nuevo contacto</h2>
             <ContactFields companies={companies} />
-            <Button type="submit">Crear contacto</Button> <Link href={href("contactos")}>Cancelar</Link>
+            <Button type="submit">Crear contacto</Button> <Link href={href("contactos")} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
           </form>
         ) : (
           perms.canCreateCompany && (result.rows.length > 0 || Boolean(q)) && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <Link
-                className="inline-flex min-h-10 items-center rounded-control border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted"
+                className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted"
                 href="/espacio/personas/importar"
               >
                 Importar CSV
@@ -253,7 +253,7 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
         <form action={createCompany} className="form-card">
           <h2>Nueva empresa</h2>
           <CompanyFields />
-          <Button type="submit">Crear empresa</Button> <Link href={href("empresas")}>Cancelar</Link>
+          <Button type="submit">Crear empresa</Button> <Link href={href("empresas")} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
         </form>
       )}
 
@@ -262,7 +262,7 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
           <h2>Editar empresa</h2>
           <input type="hidden" name="id" value={editing.id} />
           <CompanyFields values={editing} />
-          <Button type="submit">Guardar</Button> <Link href={href("empresas", { q })}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={href("empresas", { q })} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
         </form>
       )}
 
@@ -278,7 +278,7 @@ async function Empresas({ supabase, workspaceId, q, page, perms, params }: Ctx) 
               {perms.canWrite && (
                 <>
                   {" "}
-                  · <Link href={href("empresas", { q, page, editar: c.id })}>Editar</Link>
+                  · <Link href={href("empresas", { q, page, editar: c.id })} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Editar</Link>
                 </>
               )}
             </li>
@@ -345,7 +345,7 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
         <form action={createOpportunity} className="form-card">
           <h2>Nueva oportunidad</h2>
           <OpportunityFields companies={companies} contacts={contacts} />
-          <Button type="submit">Crear oportunidad</Button> <Link href={href("oportunidades")}>Cancelar</Link>
+          <Button type="submit">Crear oportunidad</Button> <Link href={href("oportunidades")} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
         </form>
       )}
 
@@ -354,7 +354,7 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
           <h2>Editar oportunidad</h2>
           <input type="hidden" name="id" value={editing.id} />
           <OpportunityFields companies={companies} contacts={contacts} values={editing} />
-          <Button type="submit">Guardar</Button> <Link href={href("oportunidades", { q })}>Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={href("oportunidades", { q })} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
         </form>
       )}
 
@@ -387,8 +387,8 @@ async function Oportunidades({ supabase, workspaceId, q, page, perms, params }: 
                     {perms.canWrite && (
                       <>
                         <StageForm id={o.id} stage={o.stage} />
-                        <Link href={href("oportunidades", { q, page, editar: o.id })}>Editar</Link> ·{" "}
-                        <Link href={`/espacio/tareas?nuevo=1&oportunidad=${o.id}`}>Nuevo seguimiento</Link>
+                        <Link href={href("oportunidades", { q, page, editar: o.id })} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Editar</Link>{" "}
+                        <Link href={`/espacio/tareas?nuevo=1&oportunidad=${o.id}`} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Nuevo seguimiento</Link>
                       </>
                     )}
                   </Card>

@@ -249,7 +249,7 @@ async function Contenido({ searchParams }: Props) {
                 </select>
               </label>
             )}
-            <div className="flex flex-wrap items-center gap-3"><Button type="submit">Guardar</Button><Link href={listHref} className="inline-flex min-h-11 items-center">Cancelar</Link></div>
+            <div className="flex flex-wrap items-center gap-3"><Button type="submit">Guardar</Button><Link href={listHref} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link></div>
           </form>
         </Card>
       )}

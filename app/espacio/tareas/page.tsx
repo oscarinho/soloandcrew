@@ -116,7 +116,7 @@ async function Tareas({ searchParams }: Props) {
         wip={parseMetrics(metrics.data)?.wip}
         className="rounded-control border border-notice-border bg-notice px-4 py-3 text-notice-foreground"
       />
-      <p className="mb-3"><Link href="/espacio/tareas/indicadores" className="inline-flex min-h-11 items-center">Ver indicadores</Link></p>
+      <p className="mb-3"><Link href="/espacio/tareas/indicadores" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Ver indicadores</Link></p>
 
       <div className="mb-4 flex flex-wrap items-start gap-3">
         <FilterPills
@@ -156,7 +156,7 @@ async function Tareas({ searchParams }: Props) {
           {contactId && <input type="hidden" name="contact_id" value={contactId} />}
           {opportunityId && <input type="hidden" name="opportunity_id" value={opportunityId} />}
           <TaskFields members={members} />
-          <Button type="submit">Crear</Button> <Link href={current} className="inline-flex min-h-11 items-center">Cancelar</Link>
+          <Button type="submit">Crear</Button> <Link href={current} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
         </form>
       )}
 
@@ -166,7 +166,7 @@ async function Tareas({ searchParams }: Props) {
           <input type="hidden" name="id" value={editing.id} />
           <input type="hidden" name="back" value={current} />
           <TaskFields members={members} values={editing} />
-          <Button type="submit">Guardar</Button> <Link href={current} className="inline-flex min-h-11 items-center">Cancelar</Link>
+          <Button type="submit">Guardar</Button> <Link href={current} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Cancelar</Link>
         </form>
       )}
 
@@ -198,7 +198,7 @@ async function Tareas({ searchParams }: Props) {
               </div>
               {perms.canWrite && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <StatusForm task={t} back={current} /> <Link href={href({ estado, editar: t.id })} className="inline-flex min-h-11 items-center">Editar</Link>
+                  <StatusForm task={t} back={current} /> <Link href={href({ estado, editar: t.id })} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Editar</Link>
                 </div>
               )}
             </li>
