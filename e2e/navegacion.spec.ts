@@ -61,6 +61,12 @@ test("en 390 px las cinco pestañas son táctiles y Ajustes abre desde el avatar
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   const padding = await page.locator("main").evaluate((main) => parseFloat(getComputedStyle(main).paddingBottom));
   expect(padding).toBeGreaterThanOrEqual((await tabs.boundingBox())?.height ?? Infinity);
+  await page.setViewportSize({ width: 360, height: 844 });
+  const approvals = tabs.getByRole("link", { name: APPROVALS });
+  expect(await approvals.evaluate((link) => link.scrollWidth)).toBeLessThanOrEqual(
+    await approvals.evaluate((link) => link.clientWidth),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
   await tabs.getByRole("link", { name: "Tareas" }).click();
   await expect(tabs.getByRole("link", { name: "Tareas" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("main").getByRole("link", { name: /Nueva tarea/ })).toBeVisible();

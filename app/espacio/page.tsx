@@ -221,8 +221,8 @@ async function Hoy({ searchParams }: Props) {
       )}
 
       {canWrite && (
-        <Card aria-labelledby="hoy-conversacion" className="space-y-2.5 p-4 sm:p-5">
-          <h2 id="hoy-conversacion">Registrar conversación</h2>
+        <Card aria-labelledby="hoy-conversacion" className="space-y-2.5 bg-muted/30 p-4 sm:p-5">
+          <h2 id="hoy-conversacion" className="text-base">Registrar conversación</h2>
           <form action="/espacio" method="get" className="flex w-full items-center gap-2">
             <Input
               name="contacto"
@@ -254,9 +254,9 @@ async function Hoy({ searchParams }: Props) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-3">
           {!dated.error && buckets.map((section) => (
-            <Card key={section.key} aria-labelledby={`hoy-${section.key}`} className="px-4 py-3 sm:px-5">
+            <Card key={section.key} aria-labelledby={`hoy-${section.key}`} className="bg-muted/30 px-4 py-3 sm:px-5">
               <div className="flex items-center justify-between gap-3 pb-2">
-                <h2 id={`hoy-${section.key}`} className={`flex items-center gap-2 ${section.key === "vencida" ? "text-destructive" : ""}`}>
+                <h2 id={`hoy-${section.key}`} className={`flex items-center gap-2 text-base ${section.key === "vencida" ? "text-destructive" : ""}`}>
                   <section.icon size={18} className={section.key === "vencida" ? undefined : "text-primary"} aria-hidden="true" />
                   {section.title}
                 </h2>
@@ -279,9 +279,9 @@ async function Hoy({ searchParams }: Props) {
           </div>
         </div>
 
-        <Card aria-labelledby="hoy-contenido" className="px-4 py-3 sm:px-5">
+        <Card aria-labelledby="hoy-contenido" className="bg-muted/30 px-4 py-3 sm:px-5">
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-            <h2 id="hoy-contenido">Contenido programado</h2>
+            <h2 id="hoy-contenido" className="text-base">Contenido programado</h2>
             <Link href="/espacio/contenido" className="button-link shrink-0">
               Ver todo
             </Link>
