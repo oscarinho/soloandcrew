@@ -2,22 +2,24 @@ import { CalendarDays, ClipboardCheck, Clock3, Plus, Search, Sun } from "lucide-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { countPendingApprovals } from "@/lib/approvals/count";
+import { decideProposal } from "@/app/aprobaciones/actions";
 import { plannedLabel, safeTimezone, zonedDayBounds } from "@/lib/content/time";
 import { CONTENT_STATUS_LABEL, type ContentStatus } from "@/lib/content/validation";
 import { contactNames, crmPermissions, currentRole, searchContacts } from "@/lib/crm/queries";
 import { normalizeSearchTerm, SEARCH_MAX } from "@/lib/crm/search";
 import { addDays, dueBucket, todayIn, formatDay } from "@/lib/dates";
-import { approvalNotice } from "@/lib/hoy/presentation";
+import { proposalTitle, todayProposalType } from "@/lib/hoy/proposals";
+import { pickFollowUps, pickImportant } from "@/lib/hoy/tasks";
 import { createClient } from "@/lib/supabase/server";
 import { parseMetrics } from "@/lib/tasks/metrics";
 import { opportunityTitles, TASK_COLUMNS, TASK_LIMIT, type TaskRow } from "@/lib/tasks/queries";
-import { DoneButton, TaskFlash, TaskMeta, WipWarning } from "./tareas/ui";
+import { DoneButton, TaskFlash, TaskMeta, TaskValueBadge, WipWarning } from "./tareas/ui";
 
 type Props = { searchParams: Promise<{ ok?: string; error?: string; contacto?: string }> };
 
@@ -55,10 +57,10 @@ async function Hoy({ searchParams }: Props) {
 
   const today = todayIn(profile?.timezone);
   const pieceBounds = zonedDayBounds(today, addDays(today, 7), safeTimezone(profile?.timezone));
-  const [dated, undated, role, pieces, metrics, pending] = await Promise.all([
+  const [dated, undated, role, pieces, metrics, proposals, linked] = await Promise.all([
     supabase
       .from("task")
-      .select(TASK_COLUMNS)
+      .select(`${TASK_COLUMNS}, created_at`)
       .eq("workspace_id", workspaceId)
       .neq("status", "hecho")
       .lte("due_on", addDays(today, 7))
@@ -83,9 +85,21 @@ async function Hoy({ searchParams }: Props) {
       .order("planned_for")
       .limit(TASK_LIMIT),
     supabase.rpc("task_metrics", { p_workspace: workspaceId }),
-    countPendingApprovals(supabase),
+    supabase.from("change_proposal").select("id, proposal_type, payload, created_at", { count: "exact" })
+      .eq("workspace_id", workspaceId).eq("status", "pending").order("created_at").order("id").limit(3),
+    supabase.from("task").select(`${TASK_COLUMNS}, created_at`)
+      .eq("workspace_id", workspaceId).neq("status", "hecho")
+      .or("contact_id.not.is.null,opportunity_id.not.is.null")
+      .order("due_on", { nullsFirst: false }).order("created_at").order("id").limit(3),
   ]);
-  const tasks: TaskRow[] = dated.data ?? [];
+  const tasks = dated.data ?? [];
+  const followUps = pickFollowUps(linked.data ?? []);
+  const used = new Set(followUps.map(({ id }) => id));
+  const important = pickImportant(tasks, today, 3, used);
+  important.forEach(({ id }) => used.add(id));
+  const labeledTasks = [...tasks, ...followUps];
+  const pending = proposals.data ?? [];
+  const pendingCount = proposals.count ?? 0;
   const plannedPieces: { id: string; title: string; status: ContentStatus; planned_for: string | null }[] =
     pieces.data ?? [];
   const canWrite = crmPermissions(role).canWrite;
@@ -95,17 +109,25 @@ async function Hoy({ searchParams }: Props) {
   const [cNames, oTitles] = await Promise.all([
     contactNames(
       supabase,
-      tasks.map((t) => t.contact_id),
+      labeledTasks.map((t) => t.contact_id),
     ),
     opportunityTitles(
       supabase,
-      tasks.map((t) => t.opportunity_id),
+      labeledTasks.map((t) => t.opportunity_id),
     ),
   ]);
-  const notice = approvalNotice(pending);
+  let noWork = false;
+  if (!dated.error && !undated.error && !linked.error && !pieces.error && !proposals.error &&
+      !tasks.length && !undated.count && !followUps.length && !plannedPieces.length && !pending.length) {
+    const [anyTasks, anyPlanned] = await Promise.all([
+      supabase.from("task").select("id").eq("workspace_id", workspaceId).limit(1),
+      supabase.from("content_piece").select("id").eq("workspace_id", workspaceId).not("planned_for", "is", null).limit(1),
+    ]);
+    noWork = !anyTasks.error && !anyPlanned.error && !anyTasks.data?.length && !anyPlanned.data?.length;
+  }
   const buckets = SECTIONS.map((section) => ({
     ...section,
-    items: tasks.filter((task) => dueBucket(task.due_on, today) === section.key),
+    items: tasks.filter((task) => !used.has(task.id) && dueBucket(task.due_on, today) === section.key),
   }));
 
   const linkLabel = (t: TaskRow) =>
@@ -126,9 +148,80 @@ async function Hoy({ searchParams }: Props) {
         )}
       </header>
 
+      <WipWarning wip={parseMetrics(metrics.data)?.wip} showLink />
+      <TaskFlash ok={sp.ok} error={sp.error} />
+      {dated.error && <ErrorState />}
+
+      <section aria-labelledby="hoy-propuestas" className="space-y-3 rounded-card border border-primary bg-notice p-4 text-notice-foreground sm:p-5">
+        <h2 id="hoy-propuestas" className="flex items-center gap-2 font-display text-2xl">
+          <ClipboardCheck size={22} className="shrink-0" aria-hidden="true" /> Tu agente propone
+        </h2>
+        {proposals.error ? <p role="alert">No se pudieron cargar las propuestas.</p> : pending.length ? (
+          <ul className="divide-y divide-notice-border border-t border-notice-border">
+            {pending.map((proposal) => (
+              <li key={proposal.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="min-w-0 wrap-anywhere">
+                  <strong>{proposalTitle(proposal.payload)}</strong>
+                  <p className="text-sm">{todayProposalType(proposal.proposal_type)} ·{" "}
+                    <time dateTime={proposal.created_at}>
+                      {new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeZone: safeTimezone(profile?.timezone) }).format(new Date(proposal.created_at))}
+                    </time>
+                  </p>
+                </div>
+                {role === "owner" ? (
+                  <form action={decideProposal} className="flex flex-wrap gap-2">
+                    <input type="hidden" name="proposal_id" value={proposal.id} />
+                    <Button type="submit" name="decision" value="approve">Aprobar</Button>
+                    <Button type="submit" name="decision" value="reject" variant="secondary">Rechazar</Button>
+                  </form>
+                ) : <Link href="/aprobaciones" className="button-link">Revisar</Link>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <p>Aquí aparecerán las tareas, borradores e ideas que proponga tu agente. Tú decides.</p>
+            {canWrite && <Link href="/espacio/ajustes/conexiones" className="button-link">Conectar un agente</Link>}
+          </>
+        )}
+        {pendingCount > 3 && <Link href="/aprobaciones" className="button-link">Ver las {pendingCount} en Aprobaciones →</Link>}
+      </section>
+
+      {noWork ? (
+        <Card><EmptyState title="Aquí verás lo que importa cada día"
+          description="Las tareas y seguimientos de tu espacio aparecerán aquí."
+          action={canWrite && <Link className="button-link" href="/espacio/tareas?nuevo=1">Crear mi primera tarea</Link>} /></Card>
+      ) : (
+        <>
+          <Card aria-labelledby="hoy-seguimientos" className="space-y-2 px-4 py-3 sm:px-5">
+            <h2 id="hoy-seguimientos">Seguimientos con personas</h2>
+            {linked.error ? <p role="alert">No se pudieron cargar los seguimientos.</p> : followUps.length ? (
+              <ul className="divide-y divide-border border-t border-border">
+                {followUps.map((task) => <TaskLine key={task.id} task={task} linkLabel={linkLabel(task)} />)}
+              </ul>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">Sin seguimientos pendientes.</p>
+                {canWrite && <Link href="#hoy-conversacion" className="button-link">Registrar conversación</Link>}
+              </>
+            )}
+            <Link href="/espacio/tareas" className="button-link">Ver todos →</Link>
+          </Card>
+
+          <Card aria-labelledby="hoy-importante" className="space-y-2 px-4 py-3 sm:px-5">
+            <h2 id="hoy-importante">Lo importante hoy</h2>
+            {important.length ? (
+              <ul className="divide-y divide-border border-t border-border">
+                {important.map((task) => <TaskLine key={task.id} task={task} linkLabel={linkLabel(task)} canWrite={canWrite} />)}
+              </ul>
+            ) : <p className="text-sm text-muted-foreground">Nada urgente hoy.</p>}
+          </Card>
+        </>
+      )}
+
       {canWrite && (
-        <Card aria-labelledby="hoy-conversacion" className="space-y-2.5 p-4 sm:p-5">
-          <h2 id="hoy-conversacion">Registrar conversación</h2>
+        <Card aria-labelledby="hoy-conversacion" className="space-y-2.5 bg-muted/30 p-4 sm:p-5">
+          <h2 id="hoy-conversacion" className="text-base">Registrar conversación</h2>
           <form action="/espacio" method="get" className="flex w-full items-center gap-2">
             <Input
               name="contacto"
@@ -136,7 +229,7 @@ async function Hoy({ searchParams }: Props) {
               placeholder="Nombre, correo o empresa"
               maxLength={SEARCH_MAX}
               defaultValue={term}
-              className="min-h-11 flex-1"
+              className="min-w-0 min-h-11 flex-1"
             />
             <Button type="submit" variant="secondary"><Search size={16} aria-hidden="true" /> Buscar</Button>
           </form>
@@ -157,28 +250,12 @@ async function Hoy({ searchParams }: Props) {
         </Card>
       )}
 
-      {notice && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-control border border-notice-border bg-notice px-4 py-1.5 text-notice-foreground">
-          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-            <ClipboardCheck size={19} className="shrink-0" aria-hidden="true" />
-            {notice}
-          </p>
-          <Link href="/aprobaciones" className="inline-flex min-h-11 items-center font-semibold text-notice-foreground">
-            Revisar
-          </Link>
-        </div>
-      )}
-
-      <WipWarning wip={parseMetrics(metrics.data)?.wip} showLink />
-      <TaskFlash ok={sp.ok} error={sp.error} />
-      {dated.error && <ErrorState />}
-
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-3">
           {!dated.error && buckets.map((section) => (
-            <Card key={section.key} aria-labelledby={`hoy-${section.key}`} className="px-4 py-3 sm:px-5">
+            <Card key={section.key} aria-labelledby={`hoy-${section.key}`} className="bg-muted/30 px-4 py-3 sm:px-5">
               <div className="flex items-center justify-between gap-3 pb-2">
-                <h2 id={`hoy-${section.key}`} className={`flex items-center gap-2 ${section.key === "vencida" ? "text-destructive" : ""}`}>
+                <h2 id={`hoy-${section.key}`} className={`flex items-center gap-2 text-base ${section.key === "vencida" ? "text-destructive" : ""}`}>
                   <section.icon size={18} className={section.key === "vencida" ? undefined : "text-primary"} aria-hidden="true" />
                   {section.title}
                 </h2>
@@ -189,13 +266,7 @@ async function Hoy({ searchParams }: Props) {
               ) : (
                 <ul className="divide-y divide-border border-t border-border">
                   {section.items.map((task) => (
-                    <li key={task.id} className="flex min-h-[60px] items-center justify-between gap-3 py-2">
-                      <div className="min-w-0 wrap-anywhere">
-                        <strong className="text-sm">{task.title}</strong>
-                        <div className="text-xs text-muted-foreground"><TaskMeta task={task} linkLabel={linkLabel(task)} /></div>
-                      </div>
-                      {canWrite && <div className="shrink-0 [&_button]:min-h-11"><DoneButton id={task.id} back="/espacio" /></div>}
-                    </li>
+                    <TaskLine key={task.id} task={task} linkLabel={linkLabel(task)} canWrite={canWrite} />
                   ))}
                 </ul>
               )}
@@ -203,14 +274,14 @@ async function Hoy({ searchParams }: Props) {
           ))}
           <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
             <Badge>Sin fecha: {undated.count ?? 0}</Badge>
-            <Link href="/espacio/tareas" className="inline-flex min-h-11 items-center font-semibold">Ver todas las tareas →</Link>
+            <Link href="/espacio/tareas" className="button-link">Ver todas las tareas →</Link>
           </div>
         </div>
 
-        <Card aria-labelledby="hoy-contenido" className="px-4 py-3 sm:px-5">
-          <div className="flex min-h-11 items-center justify-between gap-2">
-            <h2 id="hoy-contenido">Contenido programado</h2>
-            <Link href="/espacio/contenido" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-sm font-semibold">
+        <Card aria-labelledby="hoy-contenido" className="bg-muted/30 px-4 py-3 sm:px-5">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <h2 id="hoy-contenido" className="text-base">Contenido programado</h2>
+            <Link href="/espacio/contenido" className="button-link shrink-0">
               Ver todo
             </Link>
           </div>
@@ -240,5 +311,25 @@ async function Hoy({ searchParams }: Props) {
         </Card>
       </div>
     </div>
+  );
+}
+
+
+function TaskLine({ task, linkLabel, canWrite }: {
+  task: TaskRow & { value_tag: Parameters<typeof TaskValueBadge>[0]["value"] };
+  linkLabel: string | null;
+  canWrite?: boolean;
+}) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong className="text-sm">{task.title}</strong>
+          <TaskValueBadge value={task.value_tag} />
+        </div>
+        <div className="text-xs text-muted-foreground"><TaskMeta task={task} linkLabel={linkLabel} /></div>
+      </div>
+      {canWrite && <div className="shrink-0 [&_button]:min-h-11 [&_button]:min-w-11"><DoneButton id={task.id} back="/espacio" /></div>}
+    </li>
   );
 }

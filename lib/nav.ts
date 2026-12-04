@@ -6,48 +6,39 @@ import { moduleLink as identidad } from "@/lib/modules/identidad";
 import { moduleLink as pizarra } from "@/lib/modules/pizarra";
 import { moduleLink as tableros } from "@/lib/modules/tableros";
 
-export type NavGroupId = "principal" | "trabajo" | "crear" | "conocimiento" | "marca" | "pie";
-export type NavSection = { href: string; label: string; ready: boolean; group: NavGroupId; mobileTab?: boolean };
+export type NavSection = { href: string; label: string; ready: boolean; mobileTab?: boolean };
 
-type NavGroup = { id: NavGroupId; title?: string; sections: readonly NavSection[] };
-
-const fromModule = ({ href, label }: { href: string; label: string }, group: NavGroupId): NavSection =>
-  ({ href, label, ready: true, group });
+const fromModule = ({ href, label }: { href: string; label: string }): NavSection => ({ href, label, ready: true });
 
 export const APPROVALS_HREF = "/aprobaciones";
+export const TOOLS_HREF = "/espacio/ajustes/herramientas";
 
-export const NAV_GROUPS: readonly NavGroup[] = [
-  { id: "principal", sections: [
-    { href: "/espacio", label: "Hoy", ready: true, group: "principal", mobileTab: true },
-    { href: APPROVALS_HREF, label: "Aprobaciones", ready: true, group: "principal" },
-  ] },
-  { id: "trabajo", title: "Trabajo", sections: [
-    { href: "/espacio/tareas", label: "Tareas", ready: true, group: "trabajo", mobileTab: true },
-    { href: "/espacio/calendario", label: "Calendario", ready: true, group: "trabajo", mobileTab: true },
-    fromModule(tableros, "trabajo"),
-    { href: "/espacio/personas", label: "Personas", ready: true, group: "trabajo" },
-  ] },
-  { id: "crear", title: "Crear", sections: [
-    { href: "/espacio/contenido", label: "Contenido", ready: true, group: "crear", mobileTab: true },
-    fromModule(editor, "crear"),
-    fromModule(pizarra, "crear"),
-    fromModule(generacion, "crear"),
-    fromModule(biblioteca, "crear"),
-  ] },
-  { id: "conocimiento", title: "Conocimiento", sections: [
-    fromModule(documentos, "conocimiento"),
-    { href: "/espacio/paginas", label: "Páginas", ready: true, group: "conocimiento" },
-  ] },
-  { id: "marca", title: "Marca", sections: [
-    { href: "/espacio/marca", label: "Marca", ready: true, group: "marca" },
-    fromModule(identidad, "marca"),
-  ] },
-  { id: "pie", sections: [
-    { href: "/espacio/ajustes", label: "Ajustes", ready: true, group: "pie" },
-  ] },
+export const MENU_SECTIONS: readonly NavSection[] = [
+  { href: "/espacio", label: "Hoy", ready: true, mobileTab: true },
+  { href: APPROVALS_HREF, label: "Aprobaciones", ready: true, mobileTab: true },
+  { href: "/espacio/tareas", label: "Tareas", ready: true, mobileTab: true },
+  { href: "/espacio/personas", label: "Personas", ready: true, mobileTab: true },
+  { href: "/espacio/contenido", label: "Contenido", ready: true, mobileTab: true },
 ];
 
-export const NAV_SECTIONS: readonly NavSection[] = NAV_GROUPS.flatMap(({ sections }) => sections);
+export const TOOL_SECTIONS: readonly (NavSection & { description: string })[] = [
+  { ...fromModule({ href: "/espacio/calendario", label: "Calendario" }), description: "Consulta las fechas de tareas y piezas de contenido." },
+  { ...fromModule(tableros), description: "Organiza tus proyectos en columnas y tarjetas." },
+  { ...fromModule(editor), description: "Diseña composiciones en un lienzo." },
+  { ...fromModule(pizarra), description: "Esboza ideas y relaciones en un espacio libre." },
+  { ...fromModule(generacion), description: "Consulta las opciones de generación de texto e imágenes." },
+  { ...fromModule(biblioteca), description: "Encuentra los archivos y recursos de tu espacio." },
+  { ...fromModule(documentos), description: "Escribe y organiza documentos de trabajo." },
+  { ...fromModule({ href: "/espacio/paginas", label: "Páginas" }), description: "Crea y administra las páginas de tu espacio." },
+  { ...fromModule({ href: "/espacio/marca", label: "Marca" }), description: "Consulta los perfiles y las versiones de tu marca." },
+  { ...fromModule(identidad), description: "Gestiona tus recursos de identidad y su consentimiento." },
+];
+
+export const NAV_SECTIONS: readonly NavSection[] = [
+  ...MENU_SECTIONS,
+  ...TOOL_SECTIONS,
+  { href: "/espacio/ajustes", label: "Ajustes", ready: true },
+];
 
 // Sección activa: coincidencia exacta o prefijo de ruta; gana la más larga
 // (así /espacio/ajustes no marca también «Hoy»).
@@ -59,11 +50,6 @@ export function activeSectionHref(pathname: string, sections: readonly NavSectio
     }
   }
   return best;
-}
-
-// Secciones de un grupo, en el orden de NAV_SECTIONS.
-export function sectionsInGroup(group: NavSection["group"], sections: readonly NavSection[] = NAV_SECTIONS): NavSection[] {
-  return sections.filter((section) => section.group === group);
 }
 
 // Contador de pendientes: solo un entero positivo; cualquier otro valor (error, null) no pinta badge.

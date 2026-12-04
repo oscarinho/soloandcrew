@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table } from "@/components/ui/table";
+import Link from "next/link";
+import { crmPermissions } from "@/lib/crm/queries";
 import { Suspense } from "react";
 import { canDecide, type MemberRole } from "@/lib/approvals/can-decide";
 import { actorLabel, proposalTypeLabel, resourceTypeLabel, UNNAMED_RESOURCE } from "@/lib/approvals/labels";
@@ -180,7 +182,15 @@ async function Bandeja({ searchParams }: { searchParams: SearchParams }) {
       )}
 
       <h2 className="flex items-center gap-2">Pendientes <Badge>{pending.length}</Badge></h2>
-      {pending.length === 0 && <Card><EmptyState title="No hay propuestas pendientes." /></Card>}
+      {pending.length === 0 && (
+        <Card>
+          <EmptyState title="No hay propuestas pendientes."
+            description="Aquí llegan las propuestas de tu agente. Nada se crea ni se publica hasta que tú lo apruebes."
+            action={[...deciders.values()].some(({ role }) => crmPermissions(role).canWrite) && (
+              <Link className="button-link" href="/espacio/ajustes/conexiones">Conectar un agente</Link>
+            )} />
+        </Card>
+      )}
 
       {pending.map((p) => (
         <Card key={p.id} className="space-y-4" aria-label={`Propuesta ${p.id}`}>

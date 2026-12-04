@@ -100,7 +100,7 @@ export function TaskBoard({ tasks, estado, canWrite, back, statusHref, editHref,
                                 quick={status === "pendiente" ? { status: "en_curso", label: "Empezar" } : { status: "pendiente", label: "Reabrir" }}
                               />
                             )}
-                            <Link href={editHref(task.id)} className="inline-flex min-h-11 items-center text-sm">Editar</Link>
+                            <Link href={editHref(task.id)} className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Editar</Link>
                           </div>
                         )}
                       </Card>

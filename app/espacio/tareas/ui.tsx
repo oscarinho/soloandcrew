@@ -42,9 +42,9 @@ export function WipWarning({
 }) {
   if (!wip || wipState(wip.in_progress, wip.limit) !== "excedido") return null;
   return (
-    <p role="status" className={cn("mb-4 text-sm", className)}>
+    <p role="status" className={cn("mb-4 flex flex-wrap items-center gap-2 text-sm", className)}>
       Tienes {wip.in_progress} tareas en curso (tu límite es {wip.limit}).{" "}
-      {showLink && <Link href="/espacio/tareas/indicadores">Ver indicadores</Link>}
+      {showLink && <Link href="/espacio/tareas/indicadores" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground no-underline hover:bg-muted">Ver indicadores</Link>}
     </p>
   );
 }

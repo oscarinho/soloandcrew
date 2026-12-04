@@ -1,32 +1,21 @@
 // U-UX — Aprobaciones visible con contador accesible.
 import { describe, expect, it } from "vitest";
-import { activeSectionHref, APPROVALS_HREF, NAV_GROUPS, NAV_SECTIONS, pendingBadgeLabel, pendingCount, pendingLinkLabel, sectionsInGroup } from "@/lib/nav";
+import { activeSectionHref, APPROVALS_HREF, MENU_SECTIONS, NAV_SECTIONS, TOOL_SECTIONS, pendingBadgeLabel, pendingCount, pendingLinkLabel } from "@/lib/nav";
 
-describe("U3 · navegación agrupada", () => {
-  it("presenta todos los grupos y secciones en el orden acordado", () => {
-    expect(NAV_GROUPS.map(({ id, title, sections }) => [id, title, sections.map(({ label }) => label)])).toEqual([
-      ["principal", undefined, ["Hoy", "Aprobaciones"]],
-      ["trabajo", "Trabajo", ["Tareas", "Calendario", "Tableros", "Personas"]],
-      ["crear", "Crear", ["Contenido", "Editor", "Pizarra", "Generación", "Biblioteca"]],
-      ["conocimiento", "Conocimiento", ["Documentos", "Páginas"]],
-      ["marca", "Marca", ["Marca", "Identidad"]],
-      ["pie", undefined, ["Ajustes"]],
-    ]);
-    expect(sectionsInGroup("principal").find((section) => section.href === APPROVALS_HREF)).toBeDefined();
+describe("MS1 · navegación", () => {
+  it("presenta los cinco enlaces visibles en el orden acordado", () => {
+    expect(MENU_SECTIONS.map(({ label }) => label)).toEqual(["Hoy", "Aprobaciones", "Tareas", "Personas", "Contenido"]);
+    expect(MENU_SECTIONS[1]?.href).toBe(APPROVALS_HREF);
   });
 
-  it("cada ruta está en exactamente un grupo y la lista plana conserva las mismas secciones", () => {
-    const grouped = NAV_GROUPS.flatMap(({ id, sections }) => sections.map((section) => {
-      expect(section.group).toBe(id);
-      return section;
-    }));
-    expect(grouped).toEqual(NAV_SECTIONS);
-    expect(new Set(grouped.map(({ href }) => href)).size).toBe(grouped.length);
+  it("conserva todas las rutas sin repetir", () => {
+    expect(NAV_SECTIONS.slice(0, -1)).toEqual([...MENU_SECTIONS, ...TOOL_SECTIONS]);
+    expect(NAV_SECTIONS.at(-1)?.href).toBe("/espacio/ajustes");
+    expect(new Set(NAV_SECTIONS.map(({ href }) => href)).size).toBe(16);
   });
 
-  it("marca exactamente cuatro secciones para las pestañas y prioriza la ruta más específica", () => {
-    expect(NAV_SECTIONS.filter(({ mobileTab }) => mobileTab).map(({ label }) => label))
-      .toEqual(["Hoy", "Tareas", "Calendario", "Contenido"]);
+  it("marca las cinco pestañas y prioriza la ruta más específica", () => {
+    expect(NAV_SECTIONS.filter(({ mobileTab }) => mobileTab)).toEqual(MENU_SECTIONS);
     expect(activeSectionHref("/espacio/ajustes/equipo")).toBe("/espacio/ajustes");
     expect(activeSectionHref("/aprobaciones")).toBe(APPROVALS_HREF);
   });
