@@ -31,7 +31,7 @@ test("el dueño navega por las cinco secciones y encuentra las diez herramientas
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await expect(page).toHaveURL(/\/espacio\/ajustes$/);
   await page.locator("main").getByRole("link", { name: "Más herramientas" }).click();
-  await expect(page.locator("main").getByRole("link").allTextContents()).toEqual(TOOLS.map(([label]) => label));
+  await expect(page.locator("main").getByRole("link")).toHaveText(TOOLS.map(([label]) => label));
   for (const [name, route] of TOOLS) {
     await page.goto(`/espacio/${route}`);
     await settled(page);

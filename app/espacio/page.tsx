@@ -120,13 +120,11 @@ async function Hoy({ searchParams }: Props) {
   let noWork = false;
   if (!dated.error && !undated.error && !linked.error && !pieces.error && !proposals.error &&
       !tasks.length && !undated.count && !followUps.length && !plannedPieces.length && !pending.length) {
-    const [nextTasks, laterContent] = await Promise.all([
-      supabase.from("task").select("id").eq("workspace_id", workspaceId).neq("status", "hecho")
-        .gt("due_on", addDays(today, 7)).limit(1),
-      supabase.from("content_piece").select("id").eq("workspace_id", workspaceId).neq("status", "publicado")
-        .gte("planned_for", pieceBounds.end).limit(1),
+    const [anyTasks, anyPlanned] = await Promise.all([
+      supabase.from("task").select("id").eq("workspace_id", workspaceId).limit(1),
+      supabase.from("content_piece").select("id").eq("workspace_id", workspaceId).not("planned_for", "is", null).limit(1),
     ]);
-    noWork = !nextTasks.error && !laterContent.error && !nextTasks.data?.length && !laterContent.data?.length;
+    noWork = !anyTasks.error && !anyPlanned.error && !anyTasks.data?.length && !anyPlanned.data?.length;
   }
   const buckets = SECTIONS.map((section) => ({
     ...section,
