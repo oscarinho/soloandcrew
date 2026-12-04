@@ -9,6 +9,7 @@ import {
   defaultDisplayName,
   supportedTimezones,
 } from "@/lib/profile";
+import { TOOLS_HREF } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfile, saveWorkspaceName } from "./actions";
 
@@ -25,6 +26,7 @@ export default function AjustesPage({ searchParams }: { searchParams: SearchPara
       <p>
         <Link href="/espacio/ajustes/equipo">Equipo</Link>
       </p>
+      <p><Link href={TOOLS_HREF}>Más herramientas</Link></p>
       <Suspense fallback={<p>Cargando…</p>}>
         <Ajustes searchParams={searchParams} />
       </Suspense>

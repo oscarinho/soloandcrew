@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
-import { activeSectionHref, APPROVALS_HREF, NAV_GROUPS, pendingBadgeLabel, pendingLinkLabel, type NavSection } from "@/lib/nav";
+import { activeSectionHref, APPROVALS_HREF, MENU_SECTIONS, TOOLS_HREF, TOOL_SECTIONS, pendingBadgeLabel, pendingLinkLabel, type NavSection } from "@/lib/nav";
 
 export const navIcons = {
   "/espacio": Sun,
@@ -29,7 +29,7 @@ export const navIcons = {
   "/espacio/ajustes": Settings,
 } as const;
 
-type NavProps = { onNavigate?: () => void; pendingApprovals?: number };
+type NavProps = { pendingApprovals?: number };
 
 export function EspacioNav(props: NavProps) {
   const pathname = usePathname();
@@ -42,7 +42,7 @@ export function EspacioNavStatic() {
   return <NavList active={null} />;
 }
 
-function NavList({ onNavigate, pendingApprovals = 0, active }: NavProps & { active: string | null }) {
+function NavList({ pendingApprovals = 0, active }: NavProps & { active: string | null }) {
   function renderSection(section: NavSection) {
     const Icon = navIcons[section.href as keyof typeof navIcons] ?? FileText;
     const isActive = section.href === active;
@@ -62,7 +62,6 @@ function NavList({ onNavigate, pendingApprovals = 0, active }: NavProps & { acti
         {section.ready ? (
           <Link
             href={section.href}
-            onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
             aria-label={badge ? pendingLinkLabel(section.label, pending) : undefined}
             className={cn(classes, isActive
@@ -78,14 +77,17 @@ function NavList({ onNavigate, pendingApprovals = 0, active }: NavProps & { acti
     );
   }
 
+  const tool = TOOL_SECTIONS.find((section) => section.href === active);
+
   return (
-    <nav aria-label="Secciones del espacio" className="grid gap-4">
-      {NAV_GROUPS.map(({ id, title, sections }) => (
-        <div key={id}>
-          {title && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-sidebar-muted uppercase">{title}</h2>}
-          <ul className="grid gap-1">{sections.map(renderSection)}</ul>
-        </div>
-      ))}
+    <nav aria-label="Secciones del espacio" className="grid gap-3">
+      <ul className="grid gap-1">{MENU_SECTIONS.map(renderSection)}</ul>
+      {tool && (
+        <ul className="grid gap-1 border-t border-sidebar-border pt-3">
+          {renderSection(tool)}
+          <li><Link href={TOOLS_HREF} className="flex min-h-11 items-center rounded-control px-3 text-sm text-sidebar-foreground hover:bg-sidebar-hover">Más herramientas</Link></li>
+        </ul>
+      )}
     </nav>
   );
 }
